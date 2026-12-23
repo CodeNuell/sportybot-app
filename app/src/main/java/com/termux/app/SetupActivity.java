@@ -100,7 +100,7 @@ public class SetupActivity extends Activity {
         // Unpacks Termux's base system on first run, then calls us back.
         TermuxInstaller.setupBootstrapIfNeeded(this, new Runnable() { public void run() {
             try { unpackBot(); } catch (IOException e) { say("Could not unpack the bot: " + e.getMessage()); return; }
-            run("if pgrep -f 'bot[.]py' >/dev/null; then echo 'A bot run is active. Press Stop in the dashboard first.'; exit 1; fi; "
+            exec("if pgrep -f 'bot[.]py' >/dev/null; then echo 'A bot run is active. Press Stop in the dashboard first.'; exit 1; fi; "
                 + "[ -f .sportybot-installed ] && sh sportyBot/termux/sporty-stop.sh; "
                 + "sh sportyBot/termux/install.sh && touch .sportybot-installed");
         } });
@@ -109,7 +109,7 @@ public class SetupActivity extends Activity {
     private void tap(String what) {
         if (running) { say("Please wait, still working."); return; }
         if (!installed()) { say("Tap Set up first."); return; }
-        run("sh sportyBot/termux/tap.sh " + what);
+        exec("sh sportyBot/termux/tap.sh " + what);
     }
 
     private void unpackBot() throws IOException {
@@ -127,7 +127,7 @@ public class SetupActivity extends Activity {
         }
     }
 
-    private void run(String script) {
+    private void exec(String script) {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         log.delete();
         String all = "cd \"$HOME\"; (" + script + ") > setup.log 2>&1 </dev/null; echo \"EXIT $?\" >> setup.log";
