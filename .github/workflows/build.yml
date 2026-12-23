@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
         with: {distribution: temurin, java-version: '17'}
-      - run: cd bot && zip -r ../app/src/main/assets/bot.zip .
+      - run: mkdir -p app/src/main/assets && cd bot && zip -r ../app/src/main/assets/bot.zip .
       - run: ./gradlew assembleDebug
         env: {TERMUX_PACKAGE_VARIANT: apt-android-7}
       - uses: actions/upload-artifact@v6
