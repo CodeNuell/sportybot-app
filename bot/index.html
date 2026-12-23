@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#111821">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 48 48%27%3E%3Crect width=%2748%27 height=%2748%27 rx=%2714%27 fill=%27%2362A6F5%27/%3E%3Cpath d=%27M5 24h8l5 12 9-26 5 14h11%27 fill=%27none%27 stroke=%27white%27 stroke-width=%274%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<title>Redline — Live Bot Control</title>
+<script>
+const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const applyTheme=()=>{const t=lsGet("redline-theme")||"dark",l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark"};
+applyTheme();
+</script>
+<style>
+:root{color-scheme:dark;--bg:#111821;--surface:#1B2633;--surface-2:#232F3D;--surface-raised:#263443;--border:#303D4C;--border-strong:#435367;--text:#E8EEF5;--text-muted:#9AA8B8;--text-dim:#718094;--accent:#62A6F5;--accent-hover:#7DB8FF;--accent-soft:#1E2E42;--accent-contrast:#081827;--success:#45C48B;--success-soft:rgba(69,196,139,.13);--warning:#E8B45B;--warning-soft:rgba(232,180,91,.14);--danger:#F06B73;--danger-soft:#351D25;--shadow:0 6px 22px rgba(0,0,0,.25);--radius-md:10px;--radius-lg:14px;--sidebar-w:224px;--topbar-h:56px;--mobile-nav-h:60px;--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--line:var(--border);--muted:var(--text-muted)}
+html[data-theme=light]{color-scheme:light;--bg:#F3F5F8;--surface:#FFFFFF;--surface-2:#EDF1F6;--surface-raised:#FFFFFF;--border:#DCE3EB;--border-strong:#C3CDD9;--text:#202C3B;--text-muted:#5F6D7D;--text-dim:#8491A0;--accent:#2878D0;--accent-hover:#1F63B0;--accent-soft:#E4EDFD;--accent-contrast:#FFFFFF;--success:#16845B;--success-soft:rgba(22,132,91,.1);--warning:#A96C12;--warning-soft:rgba(196,138,38,.13);--danger:#C83D48;--danger-soft:#FBEAEC;--shadow:0 6px 22px rgba(25,42,62,.08)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 var(--font-sans);overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}.muted{color:var(--text-muted)}.red{color:var(--danger)}.green{color:var(--success)}.amber{color:var(--warning)}
+.app{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);grid-template-rows:var(--topbar-h) minmax(0,1fr);height:100vh;height:100dvh}
+.sidebar{grid-row:1/3;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--border);padding:12px 10px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.brand-mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:var(--accent-contrast);display:grid;place-items:center;flex:none}
+.brand h1{font-size:15px;letter-spacing:.14em;margin:0;line-height:1.1}.brand small{display:block;color:var(--text-dim);font-size:11px}
+.nav{display:grid;gap:3px}
+.nav button{display:flex;align-items:center;gap:12px;border:0;background:none;color:var(--text-muted);padding:10px 12px;border-radius:var(--radius-md);font-weight:600;text-align:left;transition:.15s}
+.nav button:hover{background:var(--surface-2);color:var(--text)}.nav button.active{background:var(--accent-soft);color:var(--accent)}
+.nav svg,.icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sidebar-foot{margin-top:auto;font-size:11px;color:var(--text-dim);padding:8px}
+.topbar{grid-column:2;display:flex;align-items:center;gap:10px;padding:0 20px;background:var(--surface);border-bottom:1px solid var(--border);min-width:0}
+.topbar h2{font-size:15px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state-pill{display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);font-size:12px;white-space:nowrap}.state-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--success)}
+.mode-chip{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.06em;padding:5px 10px;border:1px solid var(--border);border-radius:99px;background:var(--surface-2);white-space:nowrap}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--warning)}
+.icon-btn{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2);color:var(--text-muted);padding:0;flex:none}.icon-btn:hover{color:var(--text);border-color:var(--border-strong)}
+.content{grid-column:2;overflow:auto;padding:20px 24px 40px;min-width:0}
+.tab-page{max-width:1280px;margin:0 auto}.tab-page>.card,.tab-page>details{margin-top:14px}
+.notes{max-width:1280px;margin:0 auto 12px;display:grid;gap:10px}.mode-note{color:var(--text-muted);font-size:12px}.mode-note:empty{display:none}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 16px;flex-wrap:wrap}
+.page-head h2{font-size:20px;margin:0;letter-spacing:-.02em}.page-head p{margin:2px 0 0;color:var(--text-muted);font-size:13px}
+.grid{display:grid;gap:14px}.two-col{grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr)}.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow);min-width:0}
+#tab-analytics canvas{width:100%;display:block;margin-top:6px}#anSport{width:auto;max-width:150px;padding:6px 10px}
+.stat-label{font-size:12px;color:var(--text-muted);font-weight:600}.stat-value{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:2px 0;font-variant-numeric:tabular-nums}.stat-foot{font-size:11px;color:var(--text-dim)}
+.section-title{flex-wrap:wrap;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.section-title h3{font-size:14px;margin:0}.section-title span{font-size:12px;color:var(--text-muted)}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field-grid.cfg{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.field label{display:block;color:var(--text-muted);font-size:12px;font-weight:600;margin-bottom:6px}
+.field input,.field select,.state-select,#themeSel,#refreshSel,#mMode{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md);color:var(--text);padding:9px 11px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.hint{font-size:12px;color:var(--text-dim);margin-top:6px}
+.sport-grid,.checks{display:flex;flex-wrap:wrap;gap:8px}
+.sport-option{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);font-size:13px;cursor:pointer}
+.sport-option input{accent-color:var(--accent);width:15px;height:15px}
+.btn{border:1px solid transparent;border-radius:var(--radius-md);padding:9px 16px;font-weight:700;transition:.15s;white-space:nowrap}
+.btn-primary{background:var(--accent);color:var(--accent-contrast)}.btn-primary:hover{background:var(--accent-hover)}
+.btn-quiet{background:var(--surface-2);color:var(--text);border-color:var(--border)}.btn-quiet:hover{border-color:var(--border-strong)}
+.btn-danger{background:var(--danger-soft);color:var(--danger);border-color:var(--danger)}.btn-danger:hover:not(:disabled){background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.is-locked{opacity:.5;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:9px;margin-top:16px}.phone-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.phone-tools .sport-option{padding:6px 10px}
+.tag{display:inline-flex;align-items:center;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:var(--surface-2);color:var(--text-muted);white-space:nowrap}
+.red-tag{background:var(--danger-soft);color:var(--danger)}.green-tag{background:var(--success-soft);color:var(--success)}.amber-tag{background:var(--warning-soft);color:var(--warning)}
+.rule-strip{display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 12px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md);margin-bottom:12px}.rule-chip{font-size:12px;color:var(--text-muted)}
+.sport-block{margin-bottom:14px}.match-list{display:grid;gap:8px}
+.match-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;padding:11px 13px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md)}
+.match-name{font-weight:700}.match-sub{font-size:12px;color:var(--text-muted);margin-top:2px}.score{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.match-side{text-align:right;min-width:76px}.odds{font-weight:800;color:var(--accent)}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)}.leg:last-child{border:0}.leg-name{font-weight:700}.leg-pick{font-size:12px;color:var(--text-muted)}.leg-odds{font-weight:800;font-variant-numeric:tabular-nums}
+.total-panel{background:var(--accent-soft);border:1px solid var(--border);border-radius:var(--radius-md);padding:13px;margin-top:12px}
+.total-line{display:flex;justify-content:space-between;gap:12px;margin:4px 0;font-size:13px;color:var(--text-muted)}.total-line strong{color:var(--text);font-variant-numeric:tabular-nums}
+.progress{height:6px;background:var(--surface-2);border-radius:9px;overflow:hidden;margin:10px 0 6px}.progress span{display:block;height:100%;background:var(--accent);border-radius:9px;transition:width .3s}
+.countdown{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-md)}table{border-collapse:collapse;width:100%;min-width:560px;text-align:left}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);background:var(--surface-2);padding:10px 14px}td{padding:11px 14px;border-top:1px solid var(--border);font-size:13px;vertical-align:top}
+.kind{font-size:11px;font-weight:800;padding:3px 8px;border-radius:6px}.kind.first{background:var(--accent-soft);color:var(--accent)}.kind.rebet{background:var(--success-soft);color:var(--success)}
+.metric{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}.metric:last-child{border:0}.metric span{color:var(--text-muted)}.metric strong{font-variant-numeric:tabular-nums;text-align:right}
+.halt-box{padding:13px 15px;border-radius:var(--radius-md);background:var(--danger-soft);border:1px solid var(--danger);color:var(--danger)}.halt-box strong{display:block;font-size:12px;letter-spacing:.04em;margin-bottom:3px}.halt-box p{margin:0;font-size:13px}
+.safe-box{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-md);padding:12px;color:var(--text-muted);font-size:13px}
+.lock-box{position:sticky;top:0;z-index:5;background:var(--warning-soft);border:1px solid var(--warning);color:var(--warning);border-radius:var(--radius-md);padding:12px;font-size:13px;font-weight:600}.flash{animation:flash .7s ease 2}@keyframes flash{50%{box-shadow:0 0 0 4px var(--warning-soft)}}
+.empty{padding:20px;text-align:center;color:var(--text-muted);border:1px dashed var(--border-strong);border-radius:var(--radius-md)}
+.error-list{display:grid;gap:12px}.error-card{border-left:4px solid var(--danger);padding:15px 16px}.error-card.handled{border-left-color:var(--warning)}
+.error-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.error-badges{display:flex;gap:6px;flex-wrap:wrap}.error-time{font-size:11px;color:var(--text-muted);text-align:right}
+.error-card h3{font-size:15px;margin:8px 0}.error-copy{font-size:13px;line-height:1.55;color:var(--text)}.error-copy p{margin:5px 0}
+.error-tech{margin-top:10px;border-top:1px solid var(--border);padding-top:9px}.error-tech summary{font-size:12px;color:var(--text-muted);cursor:pointer}
+.error-raw{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:10px;font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;margin:8px 0}
+.error-head-actions{display:flex;gap:8px;flex-wrap:wrap}.error-cause p{margin:5px 0}.error-technical{font-size:11px;color:var(--text-dim);overflow-wrap:anywhere}
+
+.footnote{color:var(--text-dim);font-size:11px;margin-top:12px;text-align:right}
+.split{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:14px;align-items:start}.split .left{display:grid;gap:14px;min-width:0}.stick{position:sticky;top:0;min-width:0}.subtabs{display:flex;gap:4px;margin:0 0 14px;border-bottom:1px solid var(--border)}.subtabs button{border:0;border-bottom:2px solid transparent;background:none;color:var(--text-muted);padding:8px 14px;font-weight:700;margin-bottom:-1px}.subtabs button:hover{color:var(--text)}.subtabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+.phone{position:relative;margin:0 auto;border:1px solid var(--border-strong);border-radius:20px;padding:12px;background:#0b0f14}.phone-screen{border-radius:10px;overflow:hidden;background:#000}
+.phone img{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;outline:none}.phone img.ctl{cursor:pointer}.phone-screen .empty{border:0;min-height:240px;display:grid;place-items:center;color:#9AA8B8}
+.phone.portrait{width:fit-content;min-width:min(300px,100%);max-width:100%;padding:26px 12px;border-radius:36px}.phone.portrait img{width:auto;max-width:100%;max-height:min(700px,calc(100vh - 220px));margin:0 auto}
+#phoneCard.full{position:fixed;inset:0;z-index:50;border-radius:0;overflow:auto;background:var(--bg)}#phoneCard.full .phone{max-width:min(1400px,100%)}#phoneCard.full .phone.portrait img{max-height:calc(100vh - 150px)}
+.log{max-height:min(340px,40vh);overflow:auto;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-md);padding:11px;font:12px/1.65 var(--font-mono);color:var(--text-muted)}
+.ln{white-space:pre-wrap;word-break:break-word}.ln.ok{color:var(--success)}.ln.bad{color:var(--danger);font-weight:700}.ln.sel{color:var(--accent)}.ln.dim{color:var(--text-dim)}
+.crit-line{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13px}.crit-line b{display:block;margin-bottom:2px}.crit-line span{color:var(--text-muted)}#safeEditor,#autoSafeEditor{margin-top:12px}
+fieldset{border:0;padding:0;margin:0;min-width:0}.cfg-stack{display:grid;gap:14px}.cfg-msg{color:var(--danger)}
+details.adv{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:0 16px}details.adv>summary{cursor:pointer;font-weight:700;font-size:14px;padding:14px 0;color:var(--text)}details.adv[open]>summary{border-bottom:1px solid var(--border);margin-bottom:14px}details.adv>.cfg-stack,details.adv>.grid,details.adv>.card{margin-bottom:16px}
+details.adv .card{box-shadow:none;background:var(--bg)}
+details.cfg-safe{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}details.cfg-safe summary{cursor:pointer;font-weight:700;font-size:13px;margin-bottom:12px}
+.shield-wrap{position:relative}.shield{position:absolute;inset:0;z-index:4;cursor:not-allowed}
+.toast{position:fixed;left:50%;bottom:calc(var(--mobile-nav-h) + 12px);transform:translateX(-50%);z-index:60;background:var(--surface-raised);border:1px solid var(--border-strong);color:var(--text);border-radius:var(--radius-md);padding:11px 15px;font-size:13px;font-weight:600;box-shadow:var(--shadow);max-width:92vw}
+.toast{display:flex;align-items:center;gap:10px;transition:opacity .25s,transform .25s}.toast.fade{opacity:0;transform:translate(-50%,8px)}.toast span{min-width:0;overflow-wrap:anywhere}.toast button{border:0;background:none;color:var(--text-muted);font-size:18px;line-height:1;padding:0 2px}.toast button:hover{color:var(--text)}
+.toast.ok{background:var(--success-soft);border-color:var(--success);color:var(--success)}.toast.err{background:var(--danger-soft);border-color:var(--danger);color:var(--danger)}.toast.warn{background:var(--warning-soft);border-color:var(--warning);color:var(--warning)}
+.crit+.crit{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}.crit-head{display:none;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:700;color:var(--text-muted)}.crit-list.multi .crit-head{display:flex}.crit:first-child .crit-del{display:none}.crit-del{padding:0 8px;line-height:1.4}.crit-list{counter-reset:c}.crit-head span::before{counter-increment:c;content:"Criteria " counter(c)}.crit-add{margin-top:10px}.crit-line span{display:block}
+.cfg-changes{margin:6px 0 0;padding-left:18px;font-weight:400}.cfg-msg.ok{color:var(--success)}.cfg-msg.warn{color:var(--warning)}
+.dlg-back{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.55);animation:dlgin .15s ease}.dlg{width:min(440px,100%);background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:var(--radius-lg);padding:18px;box-shadow:var(--shadow)}.dlg p{margin:0 0 16px;white-space:pre-line;overflow-wrap:anywhere;font-size:14px}.dlg .actions{margin-top:0}@keyframes dlgin{from{opacity:0}}
+/* Phase 5: motion */
+.tab-page{animation:tabin .22s ease}@keyframes tabin{from{opacity:0;transform:translateY(6px)}}
+.btn,.icon-btn,.nav button{transition:background .15s,border-color .15s,color .15s,transform .1s}
+.btn:active:not(:disabled),.icon-btn:active,.nav button:active{transform:scale(.95)}
+.sport-option{transition:border-color .15s,background .15s}.sport-option:hover{border-color:var(--border-strong)}
+.dlg{animation:dlgpop .18s ease}@keyframes dlgpop{from{opacity:0;transform:scale(.96)}}
+.spinner,.btn.busy:before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px}@keyframes spin{to{transform:rotate(360deg)}}
+.btn.busy{pointer-events:none;opacity:.75}
+.scan{--tone:var(--accent)}.scan-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.scan-word{display:flex;align-items:baseline;font-size:34px;font-weight:800;letter-spacing:.5px;color:var(--tone)}.scan-dots i{font-style:normal;opacity:.15;animation:scandot 1.2s ease-in-out infinite}.scan-dots i:nth-child(2){animation-delay:.2s}.scan-dots i:nth-child(3){animation-delay:.4s}@keyframes scandot{0%,60%,100%{opacity:.15}30%{opacity:1}}.scan-sub{font-size:12px;color:var(--text-muted);margin-top:2px}.scan .progress span{background:var(--tone)}.scan .countdown{color:var(--tone)}
+.pulse{animation:pulse 1.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}
+.countdown.soon{color:var(--warning);animation:pulse 1s ease-in-out infinite}#autoBar{transition:width 1s linear}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.nav button{position:relative}.nav-badge{margin-left:auto;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--danger);color:#fff;font-size:11px;font-weight:800;line-height:1;display:grid;place-items:center;animation:pulse 1.6s ease-in-out 3}.toast.go{cursor:pointer}
+.bars{display:flex;align-items:stretch;gap:3px;height:150px;overflow-x:auto;padding-bottom:2px}.bcol{flex:1 0 12px;max-width:44px;min-width:12px;display:flex;flex-direction:column;align-items:stretch;gap:3px}.bcol small{font-size:9px;color:var(--text-dim);text-align:center;height:11px;overflow:visible;white-space:nowrap}
+.bplot{flex:1;display:grid;grid-template-rows:1fr;min-height:0}.bplot.signed{grid-template-rows:1fr 1fr}.bplot .up,.bplot .dn{display:flex;min-height:0}.bplot .up{align-items:flex-end}.bplot .dn{align-items:flex-start}.bplot .up i,.bplot .dn i{display:block;width:100%;border-radius:3px;min-height:2px}.bplot .up i{background:var(--accent)}.bplot.signed .up i{background:var(--success)}.bplot .dn i{background:var(--danger)}.bplot.signed{background:linear-gradient(var(--border),var(--border)) center/100% 1px no-repeat}
+.bar{height:7px;background:var(--surface-2);border-radius:9px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--accent);border-radius:9px}td small{display:block}
+.speed{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.info{display:inline-grid;place-items:center;width:16px;height:16px;margin:0 0 0 6px;padding:0;border-radius:50%;border:1px solid var(--border-strong);background:var(--surface-2);color:var(--text-muted);vertical-align:middle;flex:none}.info:before{content:"i";font:italic 700 10px/1 Georgia,serif}.info:hover,.info.on{border-color:var(--accent);color:var(--accent)}
+.hovtip{position:fixed;z-index:80;pointer-events:none;background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:8px 10px;font-size:12px;line-height:1.5;color:var(--text);box-shadow:var(--shadow);white-space:nowrap}.tipbox{position:fixed;z-index:70;width:max-content;max-width:min(260px,calc(100vw - 16px));background:var(--surface-raised);border:1px solid var(--border-strong);border-radius:var(--radius-md);padding:10px 12px;font-size:12px;line-height:1.45;color:var(--text);box-shadow:var(--shadow)}
+@media(max-width:1100px){.split{grid-template-columns:1fr}.stick{position:static}.two-col{grid-template-columns:1fr}}
+@media(max-width:768px){
+ :root{--mobile-nav-h:0px}
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:var(--topbar-h) minmax(0,1fr)}
+ .topbar{grid-column:1;padding:0 12px;gap:8px}.content{grid-column:1;padding:14px 12px 24px}
+ #menuBtn{display:grid}#themeBtn,#conn{display:none}
+ .sidebar{position:fixed;top:0;bottom:0;left:0;width:min(280px,84vw);z-index:90;padding:12px 10px;overflow-y:auto;border-right:1px solid var(--border);transform:translateX(-100%);transition:transform .22s ease}
+ body.menu-open .sidebar{transform:none;box-shadow:8px 0 30px rgba(0,0,0,.45)}
+ .scrim{display:block;position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .22s ease}
+ body.menu-open .scrim{opacity:1;pointer-events:auto}
+ .nav button{padding:13px 12px}.menu-theme{display:block;width:calc(100% - 16px);margin:10px 8px 0}
+ .field-grid{grid-template-columns:1fr}.match-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.match-side{grid-column:2;grid-row:1/3}
+ .page-head{align-items:flex-start}.btn{padding:11px 16px}.card{padding:14px}.actions .btn{flex:1 1 auto}
+}
+.topbar .btn{padding:7px 12px}
+@media(min-width:769px){#menuBtn,.scrim,.menu-theme{display:none}}
+@media(max-width:400px){
+ .topbar{gap:4px;padding:0 9px}.topbar h2{font-size:13px}
+ .mode-chip{padding:4px 6px;gap:3px;font-size:9px}
+ .topbar .tag{padding:3px 6px;font-size:9px}
+ .topbar .btn{padding:6px 8px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+<aside class="sidebar"><div class="brand"><div class="brand-mark" role="img" aria-label="Redline logo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.5 6L13 5l2.2 7H22"/></svg></div><div><h1>REDLINE</h1><small>Bot control</small></div></div>
+<nav class="nav" id="nav"><button data-tab="run" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Run</span></button><button data-tab="auto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Automated</span></button><button data-tab="scanner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h4l2.5 6L13 5l2.2 7H22"/></svg><span>Scanner</span></button><button data-tab="analytics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 5-7 4 4"/><path d="M3 21h18"/></svg><span>Analytics</span></button><button data-tab="bets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Bets</span></button><button data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Stats</span></button><button data-tab="signin"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/></svg><span>Sign-in</span></button><button data-tab="errors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 2.7 17a2 2 0 0 0 1.7 3h15.2a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/></svg><span>Errors</span><b class="nav-badge hidden" id="errBadge"></b></button><button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Settings</span></button></nav><button type="button" class="btn btn-quiet menu-theme" id="menuTheme">Switch dark / light</button><div class="sidebar-foot">Local server · 127.0.0.1 only</div></aside>
+<header class="topbar"><button class="icon-btn" id="menuBtn" title="Menu" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><h2 id="pageTitle">Run</h2><span class="state-pill" id="conn">Connecting…</span><span class="mode-chip"><span class="live-dot" id="modeDot"></span><span id="modeText">DRY RUN</span></span><span class="tag green-tag" id="runTag">IDLE</span><span class="tag amber-tag hidden" id="safeTag">SAFE</span><span class="tag red-tag hidden" id="riskTag">NO RISK LIMITS</span>
+<button class="icon-btn" id="themeBtn" title="Switch dark / light" aria-label="Switch dark or light theme"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+<button class="btn btn-danger js-stop" title="Emergency stop">■ STOP</button></header>
+<main class="content" id="content">
+<div class="notes"><div class="mode-note" id="modeNote"></div></div>
+<section class="tab-page" id="tab-run">
+<div class="subtabs"><button data-sub="run" class="active">Run</button><button data-sub="account">Account</button></div>
+<div class="page-head" id="runHead"><div><h2>Run</h2><p>Pick sports, start the bot, watch the slip build.</p></div><div class="phone-tools"><span class="tag" id="slipStatus">IDLE</span><span class="hint" id="startMsg" style="margin:0;color:var(--danger)"></span><button class="btn btn-quiet js-formreset">Restore defaults</button><button class="btn btn-quiet js-close">Close bot window</button><button class="btn btn-primary" id="startBtn">Start bot →</button></div></div>
+<div id="accPane" class="hidden"><div class="split"><div class="left"><div class="card"><div class="section-title"><h3>SportyBet login</h3><span class="tag amber-tag" id="accTag">NOT CHECKED</span></div><p class="hint" id="accMsg" style="margin:0 0 14px"></p><div class="actions" style="justify-content:flex-start;margin:0"><button class="btn btn-primary" id="accLogin">Login</button><button class="btn btn-quiet hidden" id="accCancel">Cancel</button><button class="btn btn-quiet" id="accCheck">Check login</button><button class="btn btn-quiet" id="accLogout">Log out (test)</button><button class="btn btn-quiet" id="accRead">Read my balance</button></div><div class="metric-list" id="accRes" style="margin-top:14px"></div></div><div class="card"><div class="section-title"><h3>Auto re-login</h3><span id="credState" class="muted"></span></div><p class="hint" style="margin:0 0 12px">Saved on this PC only (profile/login.json, never pushed to git). When SportyBet logs you out, the bot logs back in with these before the next run.</p><div class="field-grid"><div class="field"><label>Mobile number (without +234)</label><input id="credPhone" type="tel" autocomplete="off"></div><div class="field"><label>Password</label><div style="display:flex;gap:8px"><input id="credPass" type="password" autocomplete="new-password"><button type="button" class="btn btn-quiet" id="credPeek">Show</button></div></div></div><div class="actions" style="justify-content:flex-start"><button class="btn btn-primary" id="credSave">Save</button></div><div class="hint" id="credMsg"></div></div></div><div class="stick" id="accSlot"></div></div></div>
+<div class="split" id="runSplit"><div class="left">
+<div class="card"><div class="section-title"><h3>Sports selection</h3><span>Enabled sports from your settings</span></div><div class="sport-grid" id="sportsOptions"></div>
+<div style="height:20px"></div><div class="section-title"><h3>Odds limits</h3><span>Optional per-run overrides</span></div>
+<div class="field-grid"><div class="field"><label for="maxTotal">Highest slip odds<button type="button" class="info" data-tip="maxTotal" aria-label="What is this?"></button></label><input id="maxTotal" type="number" min="1.001" step="0.01" placeholder="No limit"><div class="hint">Leave blank to disable the cap.</div></div><div class="field"><label for="maxGame">Highest odds per match<button type="button" class="info" data-tip="maxGame" aria-label="What is this?"></button></label><input id="maxGame" type="number" min="1.011" step="0.01" placeholder="Use sport config"><div class="hint">Leave blank to use each sport's configured ceiling.</div></div></div>
+</div>
+<div class="card" id="safeCard"><div class="section-title"><h3>Safe bet mode</h3><span>Later in the game, bigger lead, lower odds</span></div><label class="sport-option"><input type="checkbox" id="safeToggle">Safe mode: use stricter rules for this run<button type="button" class="info" data-tip="safeToggle" aria-label="What is this?"></button></label><div id="safeEditor" class="hidden"></div></div>
+<div class="card" id="cacheCard"><div class="section-title"><h3>Remembered games</h3><span>Never staked on twice, even after a restart</span></div><div class="metric-list" id="cacheInfo"></div><button type="button" class="btn" id="cacheClear" style="margin-top:12px">Clear remembered games</button><div class="hint">Games are forgotten by themselves 24 hours after they were staked. Clearing this does not touch your bet history or stats.</div></div>
+<div class="card"><div class="section-title"><h3>Current legs</h3><span id="legCount">0 / 8 legs</span></div><div id="legsList"></div><div class="total-panel"><div class="total-line"><span>Running total odds</span><strong id="runningOdds">1.00</strong></div><div class="total-line"><span>Minimum required</span><strong id="minOdds">1.03</strong></div><div class="progress"><span id="oddsProgress" style="width:0%"></span></div><div class="total-line"><span id="oddsVerdict">Waiting for qualifying legs</span><strong id="oddsGap">—</strong></div></div></div>
+<details class="adv"><summary>Run details: timing, cycles, terminal</summary>
+<div class="grid two-col"><div class="card"><div class="section-title"><h3>Build timing</h3><span class="tag amber-tag">From bot output</span></div><div class="metric-list"><div class="metric"><span>Accumulate countdown</span><strong class="countdown" id="accCountdown">00:20</strong></div><div class="metric"><span>Build deadline</span><strong id="buildDeadline">02:00</strong></div><div class="metric"><span>Maximum legs</span><strong id="maxLegs">8</strong></div></div></div><div class="card"><div class="section-title"><h3>Leg exceptions</h3><span>Not included in total</span></div><div id="droppedList"></div></div></div>
+<div class="grid stats" id="cycleStats" style="margin-top:14px"></div>
+<div class="grid two-col"><div class="card"><div class="section-title"><h3>Cycle progress</h3><span id="cycleLabel">Cycle 1 / 2</span></div><div class="progress"><span id="cycleProgress" style="width:0%"></span></div><div class="metric-list"><div class="metric"><span>Cycles done</span><strong id="cycleNumber">1 / 2</strong></div><div class="metric"><span>Rebets completed</span><strong id="rebetNumber">0 / 1</strong></div><div class="metric"><span>Stake per slip</span><strong id="cycleStake">₦10.00</strong></div></div></div><div class="card"><div class="section-title"><h3>Cycle rules</h3><span class="muted">From config.json</span></div><div class="metric-list" id="cycleRules"></div></div></div>
+<div style="height:14px"></div><div class="card"><div class="section-title"><h3>Run configuration</h3><span class="tag green-tag">Loaded</span></div><div class="metric-list" id="setupMetrics"></div><div class="safe-box" style="margin-top:15px">Start launches bot.py and answers its three prompts for you. It never edits config.json, so dry_run stays as set there. A leftover STOP file is deleted first.</div></div><div style="height:14px"></div><div class="card logcard"><div class="section-title"><h3>Bot terminal</h3><span>last 40 lines · full log in bot.log <button type="button" class="btn btn-quiet" id="logCopy">Copy</button></span></div><div class="log" id="logBox"></div></div>
+</details>
+</div><div class="stick" id="runStick"><div class="card" id="phoneCard"><div class="section-title"><h3>Bot's browser</h3><span class="phone-tools"><span class="tag amber-tag" id="viewTag">NO SIGNAL</span><label class="sport-option"><input type="checkbox" id="ctl">Take control<button type="button" class="info" data-tip="ctl" aria-label="What is this?"></button></label><button type="button" class="btn btn-quiet" id="zoomBtn">Zoom 1×</button><button type="button" class="btn btn-quiet" id="expandBtn">Expand</button></span></div><div class="phone" id="phone"><div class="phone-screen"><img id="viewImg" class="hidden" alt="The bot's browser" draggable="false" tabindex="0"><div class="empty" id="viewMsg">Press Start bot to see its screen.</div></div></div><p class="hint" style="text-align:center">Scroll or drag to move the page. Turn on Control to click and type.</p></div><div class="card hidden scan" id="scanCard" style="margin-top:14px"><div class="scan-row"><div class="scan-word"><span id="scanWord">Scanning</span><span class="scan-dots"><i>.</i><i>.</i><i>.</i></span></div><strong class="countdown" id="scanTime">--:--</strong></div><div class="scan-sub" id="scanLabel"></div><div class="progress"><span id="scanBar" style="width:0%"></span></div></div></div></div>
+</section>
+<section class="tab-page hidden" id="tab-auto">
+<div class="page-head"><div><h2>Automated mode</h2><p>The bot bets from an amount of your money you choose, sized by each slip's odds, and stops for the day when it reaches your daily goal.</p></div><div class="phone-tools"><button class="btn btn-quiet js-formreset">Restore defaults</button></div></div>
+<div id="autoHalt"></div>
+<div class="grid two-col">
+<div class="card" id="moneyCard"><div class="section-title"><h3>Money plan</h3><span>Fixed once Automated mode is on</span></div>
+<div class="field-grid"><div class="field"><label for="mPool">Money to work with (₦)<button type="button" class="info" data-tip="mPool" aria-label="What is this?"></button></label><input id="mPool" type="number" min="10" step="1" placeholder="e.g. 5000"><div class="hint">The most of your balance the bot may work with. The rest stays untouched as the reserve. Wins grow the pool.</div></div>
+<div class="field"><label for="mTarget">Daily goal<button type="button" class="info" data-tip="mGoal" aria-label="What is this?"></button></label><div style="display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px"><select id="mMode"><option value="profit">Profit (₦)</option><option value="odds">Odds</option></select><input id="mTarget" type="number" min="1" step="1" placeholder="e.g. 1250"></div><div class="hint" id="mGoalHint">Reaching it stops Automated mode until tomorrow.</div></div>
+<div class="field"><label for="mExp">Most money in open bets (₦)<button type="button" class="info" data-tip="mExp" aria-label="What is this?"></button></label><input id="mExp" type="number" min="10" step="1" placeholder="Recommended"><div class="hint">Blank = recommended.</div></div>
+<div class="field"><label for="mDay">Most to bet per day (₦)<button type="button" class="info" data-tip="mDay" aria-label="What is this?"></button></label><input id="mDay" type="number" min="10" step="1" placeholder="Recommended"><div class="hint">Blank = recommended.</div></div></div>
+<div class="metric-list" id="mFixed" style="margin-top:8px"></div>
+<div class="section-title" style="margin-top:18px"><h3>Stake preview</h3><span>One slip, nothing placed</span></div>
+<div class="field-grid"><div class="field"><label for="mOdds">Slip odds to test<button type="button" class="info" data-tip="mOdds" aria-label="What is this?"></button></label><input id="mOdds" type="number" min="1.01" step="0.01" value="1.50"></div></div>
+<div class="safe-box" id="mPreview" style="margin-top:12px">Enter the money to work with and a daily goal to see the plan.</div></div>
+<div class="card" id="liveCard"><div class="section-title"><h3>Live money</h3><span class="tag" id="liveTag">NO SESSION</span></div><div id="liveBody"></div></div>
+</div>
+<div class="card" id="autoCard"><div class="section-title"><h3>Automated mode</h3><span class="tag" id="autoPill">OFF</span></div><button type="button" class="btn btn-primary" id="autoToggle" aria-pressed="false">Turn Automated mode on</button><p class="hint" style="margin:9px 0 0">Starts the first run now, then repeats after each idle time. Turn it off to stop future runs.</p>
+<div id="autoClock" class="hidden" style="margin-top:14px;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:12px"><div class="metric" style="padding:0;border:0;align-items:center"><span id="autoCountLabel">Next run in</span><strong class="countdown" id="autoCount">--:--</strong></div><div class="progress"><span id="autoBar" style="width:0%"></span></div><div class="speed hidden" id="autoSpeed"><button class="btn btn-quiet" id="autoSkip1">− 1 min</button><button class="btn btn-quiet" id="autoSkip5">− 5 min</button><button class="btn btn-primary" id="autoNow">Run now</button></div></div>
+<div class="field-grid" style="margin-top:14px"><div class="field"><label for="idleNo">Wait if nothing was bet (min)<button type="button" class="info" data-tip="idle_no_stake_min" aria-label="What is this?"></button></label><input id="idleNo" type="number" min="5" step="1"></div><div class="field"><label for="idleYes">Wait after a bet (min)<button type="button" class="info" data-tip="idle_after_stake_min" aria-label="What is this?"></button></label><input id="idleYes" type="number" min="5" step="1"></div></div>
+<label class="sport-option" style="margin-top:14px"><input type="checkbox" id="winOn">Only run during these hours (your time)<button type="button" class="info" data-tip="window_on" aria-label="What is this?"></button></label>
+<div class="field-grid" style="margin-top:14px"><div class="field"><label for="winFrom">Start time<button type="button" class="info" data-tip="window_from" aria-label="What is this?"></button></label><input id="winFrom" type="time"></div><div class="field"><label for="winTo">End time<button type="button" class="info" data-tip="window_to" aria-label="What is this?"></button></label><input id="winTo" type="time"></div></div>
+<div class="safe-box" id="autoStatus" style="margin-top:14px"></div><div class="metric-list" id="autoHist" style="margin-top:10px"></div><div class="hint" id="autoMsg" style="color:var(--danger)"></div>
+<div class="hint">Off every time the dashboard starts. Needs this dashboard and the computer to stay on; the browser tab can be closed. Sports, Safe mode and the timings are read from this tab at the start of each run; the money plan is fixed when you turn it on. STOP cancels it. Any halt or error stops it until you turn it on again.</div></div>
+<div class="card" id="autoSportsCard"><div class="section-title"><h3>Sports selection</h3><span>Sports sharing the slip in Automated runs</span></div><div class="sport-grid" id="autoSports"></div></div>
+<div class="card" id="autoSafeCard"><div class="section-title"><h3>Safe bet mode</h3><span>On by default for Automated mode</span></div><label class="sport-option"><input type="checkbox" id="autoSafeToggle" checked>Safe mode: use stricter rules for automatic runs<button type="button" class="info" data-tip="autoSafeToggle" aria-label="What is this?"></button></label><div id="autoSafeEditor"></div></div>
+</section>
+<section class="tab-page hidden" id="tab-scanner">
+<div class="page-head"><div><h2>Live scanner</h2><p>Live matches that pass the configured sport rules.</p></div></div>
+<div class="stats" id="scannerStats"></div><div id="scannerContent"></div>
+</section>
+<section class="tab-page hidden" id="tab-analytics">
+<div class="page-head"><div><h2>Analytics</h2><p>Built from real scans while this tab (or Scanner) is open - leave it open to build a fuller picture over time. Nothing here affects the bot; it's only for deciding when to run it.</p></div></div>
+<div class="card" id="anAvailCard" style="margin-bottom:14px"><div class="section-title"><h3>Can the bot bet right now?</h3><div class="phone-tools"><button type="button" class="btn btn-quiet" id="anModeN">Normal</button><button type="button" class="btn btn-quiet" id="anModeS">Safe</button></div></div><div class="safe-box" id="anAvailMsg">Reading the live odds…</div><canvas id="anAvail" height="170"></canvas><div class="hint" id="anAvailHint"></div><div class="table-wrap"><table><thead><tr><th>Sport</th><th>Match</th><th>Leader odds</th><th>Lead</th><th>Minute</th><th>In the slip</th></tr></thead><tbody id="anAvailRows"></tbody></table></div></div>
+<div class="grid two-col">
+<div class="card"><div class="section-title"><h3>Qualifying matches, live</h3><span id="anLiveNow">—</span></div><canvas id="anLive" height="160"></canvas><p class="hint">How many legs pass your current rules right now, each time the Scanner re-checks (about every 5 s). A rising line means more to choose from; flat at 0 means it's quiet.</p></div>
+<div class="card"><div class="section-title"><h3 id="anOddsTitle">Leader odds</h3><div class="phone-tools"><span id="anOddsNow">—</span><select id="anSport" class="state-select" aria-label="Sport shown in the odds graph"></select></div></div><canvas id="anOdds" height="160"></canvas><div class="safe-box" id="anOutlook" style="margin-top:10px"></div><p class="hint" id="anOddsHint"></p></div>
+</div>
+<div class="card"><div class="section-title"><h3>Best hour to run: highest accumulated odds (local time)</h3><span id="anHourNow"></span></div><canvas id="anHourly" height="170"></canvas><div class="hint" id="anHourlyMsg">Not enough history yet. This fills in as analytics.csv collects scans across different hours and days - leave the dashboard open at different times to build it.</div></div>
+</section>
+<section class="tab-page hidden" id="tab-bets">
+<div class="page-head"><div><h2>Bets & results</h2><p>Read live from bets.csv.</p></div></div>
+<div class="stats" id="betStats"></div>
+<div class="card"><div class="section-title"><h3>Bet history</h3><span>ts · kind · legs · total_odds · stake</span></div><div class="table-wrap"><table><thead><tr><th>Timestamp</th><th>Type</th><th>Legs</th><th>Total odds</th><th>Stake</th></tr></thead><tbody id="betsTable"></tbody></table></div><div class="footnote">P&amp;L is not tracked yet — no outcome/P&amp;L columns exist in bets.csv.</div></div>
+</section>
+<section class="tab-page hidden" id="tab-stats">
+<div class="page-head"><div><h2>Stats</h2><p>Your odds, sports and results in detail, worked out from bets.csv and results.csv. It updates by itself while this tab is open.</p></div><button type="button" class="btn btn-primary" id="statsSync">Sync results</button></div>
+<div id="statsBody"><div class="empty"><span class="spinner"></span>Loading stats…</div></div>
+</section>
+<section class="tab-page hidden" id="tab-signin">
+<div class="page-head"><div><h2>Sign-in</h2><p>What the automatic sign-in to SportyBet is doing right now, and every step it took before. It signs in by itself with the phone and password saved in Run &gt; Account.</p></div><span class="tag" id="siTag">—</span></div>
+<div class="card"><div class="section-title"><h3>Now</h3></div><p class="hint" id="siMsg" style="margin:0 0 12px"></p><div class="metric-list" id="siFacts"></div></div>
+<div class="card"><div class="section-title"><h3>What happened</h3><span>Newest first · kept in profile/signin.log</span></div><div class="log" id="siLog"></div></div>
+</section>
+<section class="tab-page hidden" id="tab-errors">
+<div class="page-head"><div><h2>Errors</h2><p>Anything that went wrong, in plain words, with what to do about it. The technical output is kept under each one for debugging.</p></div><div class="error-head-actions"><button class="btn btn-quiet" id="errorsCopyAll">Copy all</button><button class="btn btn-danger" id="errorsClear">Clear log</button></div></div>
+<div class="stats" id="errorsStats"></div><div class="error-list" id="errorsContent"><div class="empty"><span class="spinner"></span>Loading errors…</div></div>
+<div class="footnote">Saved on this computer in profile/errors.jsonl. It is private and never pushed to git.</div>
+</section>
+<section class="tab-page hidden" id="tab-settings">
+<div class="page-head"><div><h2>Settings</h2><p>Everything in your settings file, plus how this page looks. Saved changes apply from the next Start. Your settings are kept in profile/config.json, which is private: it is never pushed to git.</p></div><span class="phone-tools"><span class="tag amber-tag hidden" id="cfgDirty">UNSAVED</span><button class="btn btn-quiet" id="cfgDefaults">Restore defaults</button><button class="btn btn-quiet" id="cfgReset">Discard</button><button class="btn btn-primary" id="cfgSave">Save settings</button></span></div>
+<div class="cfg-stack">
+<div class="card"><div class="section-title"><h3>Appearance</h3><span>This browser only</span></div><div class="field-grid cfg"><div class="field"><label>Theme<button type="button" class="info" data-tip="theme" aria-label="What is this?"></button></label><select id="themeSel"><option value="dark">Dark</option><option value="light">Light</option><option value="auto">Match my device</option></select></div><div class="field"><label>Update screen every<button type="button" class="info" data-tip="refresh" aria-label="What is this?"></button></label><select id="refreshSel"><option value="1">1 second</option><option value="2">2 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></div></div></div>
+<div class="card"><div class="section-title"><h3>Share settings</h3><span>config.json</span></div><div class="actions" style="justify-content:flex-start;margin:0"><button type="button" class="btn btn-quiet" id="cfgDownload">Download settings</button><button type="button" class="btn btn-quiet" id="cfgUpload">Upload settings</button><input type="file" id="cfgFile" accept=".json,application/json" class="hidden"></div><p class="hint" style="margin:12px 0 0">Download saves your saved safety limits, run mode and pick criteria as config.json. Upload loads a file into the form below for you to review: nothing changes until you press Save settings. Your login is not included.</p></div>
+<div class="card"><div class="section-title"><h3>Safety limits</h3><span class="tag green-tag" id="safetyBadge">NO HALT</span></div><div class="metric-list" id="safetyMetrics"></div><p class="hint">These limits gate manual runs: daily_loss_limit is checked once at startup (stake × repeats × slips per day must fit under it). Automated mode has its own limits and a balance guard (Automated tab). max_slips_per_day applies to both.</p><div class="safe-box" id="stopFeedback" style="margin-top:12px">Waiting for status…</div><p class="hint">STOP (top right) creates the STOP file the bot checks every loop. The bot finishes its current step and waits at its close prompt; then use Close bot window.</p></div>
+<div class="safe-box hidden" id="cfgLock"></div>
+<div class="hint cfg-msg" id="cfgMsg"></div>
+<div class="shield-wrap"><div class="shield hidden" id="cfgShield"></div><fieldset id="cfgForm"><div class="cfg-stack" id="cfgBody"></div></fieldset></div>
+</div>
+</section>
+</main></div>
+<div class="toast hidden" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n).toFixed(2),money=n=>"₦"+Number(n).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const plainCause=(p,raw="")=>p?`<div class="error-cause"><strong>${esc(p.title||"")}</strong><p>${esc(p.what||"")}</p><p><b>What to do:</b> ${esc(p.todo||"")}</p>${raw?`<div class="error-technical">Technical details: ${esc(raw)}</div>`:""}</div>`:esc(raw);
+const replyText=r=>r&&r.plain?plainCause(r.plain,r.error||""):`<span>${esc(r&&r.error||"")}</span>`;
+const NAMES={football:"Football",handball:"Handball",basketball:"Basketball",tennis:"Tennis",tableTennis:"Table tennis",volleyball:"Volleyball",iceHockey:"Ice hockey"};
+const nm=k=>NAMES[k]||k;
+// Plain-language help for every field you can change. Names are set where each field is drawn; reword anything here.
+const TIPS={
+ maxTotal:"Stops the bot adding matches once the slip's combined odds reach this number. Leave blank for no limit.",
+ maxGame:"Skips any single match priced above this. Leave blank to use each sport's own limit.",
+ safeToggle:"Safe mode only picks matches that are nearly decided: later in the game, a bigger lead and lower odds. Its rules are set in Settings.",
+ autoSafeToggle:"The same stricter rules, for automatic runs. It starts on because nobody is watching, and turning it off asks you to confirm.",
+ mPool:"The most of your balance the bot may use. The rest stays untouched as a reserve. Wins make this amount grow.",
+ mGoal:"What you want to make in a day. Profit: a naira amount. Odds: how much the money should grow, so 1.25 means grow by a quarter a day. With odds, each new day's goal is worked out from that day's money. The bot stops for the day when it gets there.",
+ mExp:"The most money that may be sitting in bets that have not finished yet. Leave blank to use the recommended amount.",
+ mDay:"The most money the bot may bet in a whole day, all bets added up. Leave blank to use the recommended amount.",
+ mOdds:"Type the odds of a pretend slip to see how much the bot would bet on it. Nothing is placed.",
+ autoToggle:"Turns on unattended running: the bot waits, builds a slip, bets if games qualify, then repeats. It is off every time the dashboard opens.",
+ idle_no_stake_min:"How long to wait before trying again after a run that found nothing to bet on.",
+ idle_after_stake_min:"How long to wait before the next run after a bet was placed.",
+ window_on:"When ticked, the bot only starts runs between the start and end times.",
+ window_from:"The time of day the bot may start running.",
+ window_to:"The time of day after which the bot stops starting new runs.",
+ risk_limits:"On (default): the bot stops when open bets reach the open-money cap, the exposure or daily limit, or the bets-per-day limit. Off: those four limits are lifted, so it can keep staking while games qualify and other bets are open; each stake is still at most the open-money % of your free money. Stake sizing from your daily goal, the goal stops, the wait between runs and the remembered games all stay as they are.",
+ max_open_pct:"The most of your pool that may be in unfinished bets at once, as a percent. Lower is safer.",
+ ctl:"Lets your taps and keys go to the bot's browser. A stray tap can change the slip, so leave it off unless you need it.",
+ theme:"Dark, light, or the same as your device. Only changes this browser.",
+ refresh:"How often this page asks the dashboard for news. Only changes this browser.",
+ dry_run:"Practice: the bot builds the slip and sets the stake but never places a bet. Turn it off only when you want real bets.",
+ stake_confirmed:"SportyBet's repeat-bet panel starts at 100. If you use repeat bets with a stake of exactly 100, tick this to show it is on purpose.",
+ enabled:"Turn a sport off to keep it out of every run.",
+ periods:"The parts of the game (halves, quarters or sets) in which the bot may bet. Untick the ones you do not want.",
+ min_total_odds:"A slip is only bet once its combined odds reach at least this number.",
+ max_legs:"The most matches the bot puts on one slip.",
+ build_seconds:"How long the bot may search for matches before it gives up on reaching the lowest slip odds.",
+ accumulate_seconds:"After the slip reaches the lowest odds, the bot keeps adding matches for this long, then bets.",
+ stake:"How much to bet on each slip in manual runs. Automated mode works the amount out itself.",
+ max_rebets:"How many times the bot may repeat a bet on the same slip. 0 means no repeats.",
+ cap_low:"A repeat bet is only made when the slip's odds are at least this.",
+ cap_high:"A repeat bet is only made when the slip's odds are at most this.",
+ bet_gap_seconds:"Seconds to wait between a bet and its repeat. 0 is as fast as the page allows.",
+ max_appearances:"How many times in one run the same slip may be bet again (each time it is rebuilt from memory).",
+ max_slips_per_day:"The most new slips the bot will bet in one day, in manual and automatic runs.",
+ daily_loss_limit:"The most money that may be bet in a day, all bets added up. Checked when the bot starts a manual run.",
+ busy_wait_seconds:"Seconds to wait when SportyBet says a bet is still being processed.",
+ busy_retries:"How many times to try again when SportyBet says a bet is still being processed.",
+ cache_seconds:"How long a built slip is remembered so it can be bet again without rebuilding it.",
+ odds0:"The lowest price a match may have to be picked. Very low prices mean the result is almost decided.",
+ odds1:"The highest price a match may have to be picked. Higher prices pay more but are riskier.",
+ from:"The first part of the game the bot may bet in. Later is safer because there is less time for a comeback.",
+ min_lead:"How far ahead the team must be to be picked. A bigger lead is safer.",
+ min_minute:"A match is only picked once this minute of play has passed. Later is safer.",
+ max_minute:"A match is no longer picked after this minute.",
+
+ max_remaining:"Only pick a match when this many minutes or fewer are left. Less time left is safer.",
+ min_game_lead:"How many games ahead in the set being played right now (tennis, table tennis, volleyball). Separate from the lead needed in sets: this checks the current set only. Blank = not checked.",
+ max_trailing_score:"The most the other team may already have scored. A low number means a one-sided match."};
+const tip=k=>TIPS[k]?`<button type="button" class="info" data-tip="${k}" aria-label="What is this?"></button>`:"";
+let tipBox=null,tipBtn=null,tipAt=0;
+const closeTip=()=>{if(tipBox)tipBox.remove();if(tipBtn)tipBtn.classList.remove("on");tipBox=tipBtn=null};
+document.addEventListener("click",e=>{
+ const b=e.target.closest(".info");
+ if(!b){if(!e.target.closest(".tipbox"))closeTip();return}
+ e.preventDefault();const same=b===tipBtn;closeTip();if(same)return;
+ tipBox=document.createElement("div");tipBox.className="tipbox";tipBox.setAttribute("role","tooltip");tipBox.textContent=TIPS[b.dataset.tip];document.body.appendChild(tipBox);
+ const r=b.getBoundingClientRect(),w=tipBox.offsetWidth,h=tipBox.offsetHeight;tipAt=r.top;
+ tipBox.style.left=Math.max(8,Math.min(r.left-12,innerWidth-w-8))+"px";
+ tipBox.style.top=(r.bottom+h+14>innerHeight&&r.top>h+14?r.top-h-8:r.bottom+8)+"px";
+ b.classList.add("on");tipBtn=b});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTip()});
+addEventListener("scroll",()=>{if(tipBtn&&Math.abs(tipBtn.getBoundingClientRect().top-tipAt)>2)closeTip()},true); // closes only when the icon really moved
+addEventListener("resize",closeTip);
+const call=(path,body)=>fetch(path,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:undefined).then(r=>r.json());
+const metric=rows=>rows.map(([a,b])=>`<div class="metric"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`).join("");
+const stat=(label,value,foot)=>`<div class="card"><div class="stat-label">${esc(label)}</div><div class="stat-value">${esc(value)}</div><div class="stat-foot">${esc(foot)}</div></div>`;
+let S=null,tab="run",scanning=false,inited=false,lastScan=null;
+
+function setTab(t){tab=t;if(t==="settings"&&!cfgDirty)loadSettings();document.querySelectorAll(".tab-page").forEach(x=>x.classList.toggle("hidden",x.id!=="tab-"+t));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));if(t==="scanner")pollScan();if(t==="analytics")pollAnalytics();if(t==="run")pollView();if(t==="errors")loadErrors();if(t==="signin")loadSignin();if(t==="stats")loadStats();$("content").scrollTop=0;$("pageTitle").textContent=document.querySelector(`#nav [data-tab="${t}"] span`).textContent}
+const menu=o=>document.body.classList.toggle("menu-open",o);
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{setTab(b.dataset.tab);menu(false)}));
+$("menuBtn").onclick=()=>menu(true);$("scrim").onclick=()=>menu(false);$("menuTheme").onclick=()=>{$("themeBtn").click();menu(false)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
+
+// Two panes use the same sports picker and Safe editor: "m" = Setup (manual runs), "a" = the Automated tab.
+const PANE={m:{s:"sportsOptions",e:"safeEditor",t:"safeToggle"},a:{s:"autoSports",e:"autoSafeEditor",t:"autoSafeToggle"}};
+const picked=(p="m")=>[...document.querySelectorAll(`#${PANE[p].s} input:checked`)].map(i=>i.value);
+function initSetup(){for(const p of["m","a"]){$(PANE[p].s).innerHTML=Object.keys(S.cfg.sports).map(k=>`<label class="sport-option"><input type="checkbox" value="${esc(k)}" checked>${esc(nm(k))}</label>`).join("")}
+ $("autoSafeToggle").checked=true;syncSafe("m");syncSafe("a");fillAuto(S.auto.body?S.auto.opts:S.cfg.auto);if(S.auto.body)adopt(S.auto.body)}
+// After a Settings save: rebuild the Run / Automated pickers but keep what is ticked there (a newly enabled sport starts ticked).
+function rebuildSetup(){const prev={m:picked("m"),a:picked("a")},tg={m:$("safeToggle").checked,a:$("autoSafeToggle").checked};
+ const before={m:[...document.querySelectorAll("#sportsOptions input")].map(i=>i.value),a:[...document.querySelectorAll("#autoSports input")].map(i=>i.value)};
+ initSetup();
+ for(const p of["m","a"]){document.querySelectorAll(`#${PANE[p].s} input`).forEach(i=>i.checked=prev[p].includes(i.value)||!before[p].includes(i.value));$(PANE[p].t).checked=tg[p];syncSafe(p)}}
+$("sportsOptions").addEventListener("change",()=>{syncSafe("m");if(lastScan)renderScanner(lastScan)});
+$("autoSports").addEventListener("change",()=>syncSafe("a"));
+
+// Criteria live only in Settings (profile/config.json). The Run and Automated tabs show the ones in force, read-only, so they can never differ.
+const UNIT={football:"goals",handball:"goals",basketball:"points",iceHockey:"goals"},
+ LIM={football:{lead:5,trail:5,minute:90},handball:{lead:15,trail:40,minute:60},basketball:{lead:40,trail:150},tennis:{lead:3,trail:2},tableTennis:{lead:4,trail:3},volleyball:{lead:3,trail:2},iceHockey:{lead:5,trail:5,minute:60}};
+const box=(key,label,v,min,max,step,list)=>`<div class="field"><label>${label}${tip(key)}</label><input type="number" min="${min}" max="${max}" step="${step}" data-key="${key}" value="${v??""}" placeholder="Off"${list?` list="dl-${list}"`:""}></div>`;
+const critText=(k,r)=>{const sp=S.cfg.sports[k],u=UNIT[k]||"sets",p=[`odds ${fmt(r.odds[0])}-${fmt(r.odds[1])}`];
+ if("min_lead"in r)p.push(`lead ${r.min_lead}+ ${u}`);if("min_minute"in r)p.push(`from minute ${r.min_minute}`);if("max_minute"in r)p.push(`until minute ${r.max_minute}`);
+ if("max_remaining"in r)p.push(`${+(r.max_remaining/60).toFixed(1)} min left or less`);if("max_trailing_score"in r)p.push(`other side ${r.max_trailing_score} ${u} or less`);
+ if("min_game_lead"in r)p.push(`leading the set by ${r.min_game_lead}+ games`);p.push(`live: ${(r.live||sp.live).join(", ")}`);return p.join(" · ")};
+const syncSafe=p=>{const safe=$(PANE[p].t).checked,sp=S.cfg.sports;
+ $(PANE[p].e).innerHTML=`<div class="hint">${safe?"Safe":"Normal"} criteria, read from Settings. Change them in Settings; they apply to every run.</div>`
+  +picked(p).map(k=>`<div class="crit-line"><b>${esc(nm(k))}</b>${(c=>c.map((r,i)=>`<span>${c.length>1?`Criteria ${i+1}: `:""}${esc(critText(k,r))}</span>`).join(""))([].concat(safe?sp[k].safe||sp[k].rules:sp[k].rules))}</div>`).join("")};
+// Automated mode: the page sends its Setup choices to the server while it is on, and loads the server's copy back after a reload.
+const AON=["running","idle","window","cap"],autoOn=()=>!!S&&AON.includes(S.auto.state),p2=n=>String(n).padStart(2,"0"),mmss=n=>n>=3600?`${Math.floor(n/3600)}:${p2(Math.floor(n%3600/60))}:${p2(n%60)}`:`${p2(Math.floor(n/60))}:${p2(n%60)}`;
+const autoOpts=()=>({idle_no_stake_min:+$("idleNo").value,idle_after_stake_min:+$("idleYes").value,window_on:$("winOn").checked,window_from:$("winFrom").value,window_to:$("winTo").value});
+function fillAuto(a){$("idleNo").value=a.idle_no_stake_min;$("idleYes").value=a.idle_after_stake_min;$("winOn").checked=a.window_on;$("winFrom").value=a.window_from;$("winTo").value=a.window_to}
+function adopt(b){
+ document.querySelectorAll("#autoSports input").forEach(i=>i.checked=(b.sports||[]).includes(i.value));
+ $("autoSafeToggle").checked=!!b.safe;syncSafe("a")}
+async function sendAuto(on){
+ if(on&&!picked("a").length){$("autoMsg").textContent="Select at least one sport.";return false}
+ if(on&&!autoOn()&&!(+$("mPool").value>0&&+$("mTarget").value>0)){$("autoMsg").textContent="Enter the money to work with and a daily goal first.";return false}
+ if(on&&!autoOn()&&goalOdds()&&+$("mTarget").value<=1){$("autoMsg").textContent="Goal odds must be above 1 (for example 1.25).";return false}
+ if(on&&!autoOn())$("autoMsg").innerHTML='<span class="spinner"></span>Reading your balance from SportyBet (up to 30 s)…';
+ const r=await call("/api/auto",on?{on:true,sports:picked("a"),...runMode("a"),auto:autoOpts(),money:{pool:$("mPool").value,[goalOdds()?"target_odds":"target"]:$("mTarget").value,exposure:$("mExp").value,daily:$("mDay").value}}:{on:false});
+ $("autoMsg").innerHTML=replyText(r);await refresh();return !r.error}
+let autoT;const syncAuto=e=>{if(e.target.id==="autoToggle"||!autoOn())return;clearTimeout(autoT);autoT=setTimeout(()=>autoOn()&&sendAuto(true),500)};
+["input","change"].forEach(ev=>$("tab-auto").addEventListener(ev,syncAuto));
+let turning=false; // true while the balance is being read to start a session
+$("autoToggle").onclick=async()=>{
+ if(turning)return;
+ if(autoOn()){
+  $("autoToggle").disabled=true;await sendAuto(false);$("autoToggle").disabled=false;return;
+ }
+ if(!S.cfg.slip.dry_run&&!await ask("IMPORTANT CHANGES\n\n• Dry run is OFF: Automated mode will place REAL bets with real money, by itself, with nobody confirming each slip.\n• It keeps going until you press STOP, turn it off, or it halts.\n\nTurn Automated mode on anyway?"))return;
+ turning=true;$("autoToggle").disabled=true;$("autoToggle").classList.add("busy");$("autoToggle").textContent="Starting…";
+ const ok=await sendAuto(true);turning=false;$("autoToggle").disabled=false;$("autoToggle").classList.remove("busy");
+ if(ok&&autoOn())setTab("run");else paintAuto();
+};
+const runMode=(p="m")=>({safe:$(PANE[p].t).checked});
+$("safeToggle").onchange=()=>syncSafe("m");
+$("autoSafeToggle").onchange=()=>syncSafe("a");
+$("autoSafeToggle").addEventListener("click",async e=>{const c=e.target;if(c.checked)return;e.preventDefault();
+ if(await ask("Safe mode gives unattended runs stricter criteria (later in the game, bigger lead, lower odds). Turn it off for Automated runs?")){c.checked=false;c.dispatchEvent(new Event("change",{bubbles:true}))}});
+
+// Money plan: stake preview (the server runs the same plan the bot uses), live card and halt banner.
+const goalOdds=()=>$("mMode").value==="odds";
+function goalHint(){const pool=+$("mPool").value,v=+$("mTarget").value;
+ $("mGoalHint").textContent=!pool||!v?(goalOdds()?"Odds 1.25 = the money grows by a quarter a day.":"Reaching it stops Automated mode until tomorrow."):goalOdds()?(v>1?`= ${money(pool*(v-1))} profit a day on this money; it grows with the money.`:"Odds must be above 1."):`= odds ${fmt(1+v/pool)}`}
+$("mMode").onchange=()=>{const pool=+$("mPool").value,v=+$("mTarget").value; // keep the same goal in the other unit
+ if(pool>0&&v>0){const n=goalOdds()?1+v/pool:pool*(v-1);$("mTarget").value=n>0?+n.toFixed(2):""}
+ $("mTarget").placeholder=goalOdds()?"e.g. 1.25":"e.g. 1250";$("mTarget").step=goalOdds()?"0.01":"1";$("mTarget").min=goalOdds()?"1.01":"1";goalHint();preview()};
+["mPool","mTarget"].forEach(id=>$(id).addEventListener("input",goalHint));
+let prevT;const preview=()=>{clearTimeout(prevT);prevT=setTimeout(async()=>{
+ if(!$("mPool").value||!$("mTarget").value){$("mPreview").textContent="Enter the money to work with and a daily goal to see the plan.";return}
+ const r=await call("/api/money_preview",{pool:$("mPool").value,[goalOdds()?"goal_odds":"target"]:$("mTarget").value,odds:$("mOdds").value,exposure:$("mExp").value,daily:$("mDay").value});
+ if(r.error){$("mPreview").textContent=r.error;return}
+ $("mExp").placeholder="Recommended: "+r.exposure;$("mDay").placeholder="Recommended: "+r.daily;
+ $("mPreview").innerHTML=r.action==="stake"?`Stake <strong>₦${r.stake}</strong> on a slip at ${fmt($("mOdds").value)}. The run builds slips up to total odds ${fmt(r.cap)}; one slip may stake at most ₦${r.room} (${r.risk===false?"no cap on money in open bets":`at most ${r.pct}% of the money in open bets`}). Daily goal: ${money(r.target)} profit.`:`Nothing would be staked (${esc(r.action.toUpperCase())}): ${esc(r.why)}.`},350)};
+["mPool","mTarget","mOdds","mExp","mDay"].forEach(id=>$(id).addEventListener("input",preview));
+function paintMoney(){
+ const M=S.money,A=S.auto,aon=autoOn(),halt=A.state==="halted"||(M&&M.s.halt);
+ $("autoHalt").innerHTML=halt?`<div class="halt-box"><strong>AUTOMATED MODE STOPPED · MANUAL CHECK REQUIRED</strong>${/not logged in/i.test(A.state==="halted"?A.reason:M.s.halt)?`<p>Not logged in to SportyBet. Open Run &gt; Account and log in.</p><button type="button" class="btn btn-primary" id="goAccount" style="margin-top:10px">Go to Account</button>`:A.state==="halted"&&A.why?plainCause(A.why,A.reason):`<p>${esc(A.state==="halted"?A.reason:M.s.halt)}</p>`}</div>`:"";
+ if($("goAccount"))$("goAccount").onclick=()=>{setTab("run");setSub("account")};
+ document.querySelectorAll("#moneyCard input,#moneyCard select").forEach(i=>i.disabled=aon);
+ $("mFixed").innerHTML=metric([["Most of the money in open bets",S.cfg.auto.risk_limits===false?"No limit: risk limits are off (change in Settings)":`${S.cfg.auto.max_open_pct}% (change in Settings)`]]);
+ $("liveTag").textContent=aon?"ACTIVE":halt?"HALTED":M?"NOT RUNNING":"NO SESSION";$("liveTag").className="tag"+(aon?" green-tag":halt?" red-tag":"")+(A.settling?" pulse":"");
+ if(!M){$("liveBody").innerHTML=`<div class="empty">Fill in the money plan and turn Automated mode on to start a session.</div>`;return}
+ const s=M.s,d=M.now,open=s.open.reduce((a,o)=>a+o.stake,0),bal=s.last_balance-s.placed,pool=bal-s.reserve+open,profit=pool-s.start;
+ if(aon&&!window.msync){window.msync=1;if(!lsGet(FK))$("mMode").value=s.target_odds?"odds":"profit";[["mPool",s.pool],["mTarget",s.target_odds??s.target],["mExp",s.exposure],["mDay",s.daily]].forEach(([id,v])=>{if(!$(id).value)$(id).value=v??""});goalHint()}
+ const plan=d.action==="stake"?`STAKE · up to ${money(d.room)}, odds cap ${fmt(d.cap)}`:d.action.toUpperCase()+(d.why?": "+d.why:"");
+ $("liveBody").innerHTML=`<div class="progress"><span style="width:${Math.max(0,Math.min(100,profit/s.target*100))}%"></span></div>`+metric([["Daily goal",s.target_odds?`Odds ${fmt(s.target_odds)} = ${money(s.target)} today`:`${money(s.target)} profit`],["Day profit",`${money(profit)} of ${money(s.target)}`],["Money to work with now",money(pool)],["Balance (estimate)",money(bal)],["Kept aside (never touched)",money(s.reserve)],["Open slips",`${s.open.length} · ${money(open)} staked`+(s.open.some(o=>o.ext)?` (${s.open.filter(o=>o.ext).length} placed outside the bot)`:"")],["Exposure",S.cfg.auto.risk_limits===false?money(open):`${money(open)} of ${money(s.exposure)}`],["Staked today",S.cfg.auto.risk_limits===false?money(s.staked_today):`${money(s.staked_today)} of ${money(s.daily)}`],["Plan now",plan],["Balance last read",new Date(s.read_at*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})]]);
+}
+
+function render(){
+ const s=S.cfg.slip,st=S.st,live=!s.dry_run,halted=st.phase==="halted",A=S.auto,aon=autoOn(),ahalt=A.state==="halted";
+ // banner
+ $("safeTag").classList.toggle("hidden",!(S.running&&S.args?S.args.safe:$("safeToggle").checked));
+ $("riskTag").classList.toggle("hidden",S.cfg.auto.risk_limits!==false);
+ $("cacheInfo").innerHTML=metric([["Games remembered",S.cache.n],["Next one forgotten in",S.cache.next==null?"—":`${Math.floor(S.cache.next/3600)}h ${Math.floor(S.cache.next%3600/60)}m`]]);
+ document.querySelectorAll("#safeCard input,#safeCard button").forEach(i=>i.disabled=S.running);
+ $("modeText").textContent=live?"LIVE":"DRY RUN";
+ $("modeNote").innerHTML=live?"Real bets WILL be placed when the bot runs.":"No bets will be placed: the bot builds the slip, sets the stake and stops.";
+ $("modeDot").style.background=live?"var(--danger)":"var(--warning)";
+ $("autoToggle").textContent=turning?"Starting…":aon?"Turn Automated mode off":"Turn Automated mode on";
+ $("autoToggle").className="btn "+(aon?"btn-danger":"btn-primary")+(turning?" busy":"");
+ $("autoToggle").setAttribute("aria-pressed",String(aon));
+ $("autoToggle").disabled=turning;
+ document.querySelectorAll("#autoSportsCard input,#autoSafeCard input").forEach(i=>i.disabled=S.running);
+ $("autoHist").innerHTML=metric(A.hist);
+ // setup
+ $("setupMetrics").innerHTML=metric([["Minimum total odds",fmt(s.min_total_odds)],["Build deadline",s.build_seconds+" sec"],["Accumulate period",s.accumulate_seconds+" sec"],["Maximum legs",s.max_legs],["Stake",money(s.stake)],["Execution mode",live?"LIVE":"DRY RUN"]]);
+ $("startBtn").disabled=!!S.running||aon;
+ // slip
+ const tot=st.total||null,min=s.min_total_odds,t=S.running&&st.timer,left=t?Math.max(0,t[1]-t[0]):null;
+ $("slipStatus").textContent=st.phase.toUpperCase();$("slipStatus").className="tag "+(halted?"red-tag":st.phase==="placed"?"green-tag":"amber-tag");
+ $("legCount").textContent=`${st.legs.length} / ${s.max_legs} legs`;
+ $("legsList").innerHTML=st.legs.length?st.legs.map(l=>{const i=l.match.indexOf(" v "),team=i<0?l.side:(l.side==="home"?l.match.slice(0,i):l.match.slice(i+3));return `<div class="leg"><div><div class="leg-name">${esc(l.match)}</div><div class="leg-pick">${esc(team)} to win · ${esc(nm(l.sport))}</div></div><div><span class="tag green-tag">On slip</span></div><div class="leg-odds">${fmt(l.odds)}</div></div>`}).join(""):`<div class="empty">${S.running?"No legs selected yet.":"The bot is not running."}</div>`;
+ $("runningOdds").textContent=tot==null?"—":fmt(tot);$("minOdds").textContent=fmt(min);
+ $("oddsProgress").style.width=(tot==null?0:Math.min(100,Math.max(0,(tot-1)/(min-1)*100)))+"%";
+ $("oddsVerdict").textContent=tot==null?"Waiting for qualifying legs":tot>=min?"Minimum total reached":"Below minimum total";
+ $("oddsGap").textContent=tot==null?"—":tot>=min?"READY":fmt(min-tot)+" to go";
+ $("accCountdown").textContent=left==null?"—":`${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;
+ $("accCountdown").classList.toggle("soon",left!=null&&left<=5);$("buildDeadline").textContent=s.build_seconds+" s";$("maxLegs").textContent=s.max_legs;
+ $("droppedList").innerHTML=st.dropped.length?st.dropped.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="font-weight:700;font-size:12px">${esc(x.match)}</div><div class="match-sub red">${esc(x.reason)}</div></div>`).join(""):`<div class="empty">No dropped or unavailable legs.</div>`;
+ const box=$("logBox"),atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-20;
+ const lineCls=l=>/HALTED|error|failed|Traceback|could not|not placing|stopping/i.test(l)?"bad":/PLACED|READY|rebet \d+\/\d+ placed|cycle \d+\/\d+ done/.test(l)?"ok":/selected \[|^AUTO:/.test(l)?"sel":/^\[\d\d:\d\d:\d\d\]/.test(l)?"dim":"";
+ box.innerHTML=S.log.length?S.log.map(l=>`<div class="ln ${lineCls(l)}">${esc(l)}</div>`).join(""):`<div class="ln dim">Nothing yet. Press Start bot.</div>`;if(atEnd)box.scrollTop=box.scrollHeight;
+ // cycles
+ $("cycleStats").innerHTML=stat("Cycles done",`${st.cycles} / ${s.max_appearances}`,"Maximum appearances")+stat("Rebets this cycle",`${st.rebets} / ${s.max_rebets}`,"Maximum rebets")+stat("Stake per slip",money(s.stake),"Configured stake")+stat("Slips today",`${S.slips_today} / ${s.max_slips_per_day}`,"First bets only");
+ $("cycleLabel").textContent=`Cycles ${st.cycles} / ${s.max_appearances}`;$("cycleNumber").textContent=`${st.cycles} / ${s.max_appearances}`;$("rebetNumber").textContent=`${st.rebets} / ${s.max_rebets}`;$("cycleStake").textContent=money(s.stake);$("cycleProgress").style.width=Math.min(100,st.cycles/s.max_appearances*100)+"%";
+ $("cycleRules").innerHTML=metric([["Maximum appearances",s.max_appearances],["Maximum rebets",s.max_rebets],["Rebet odds band",`${fmt(s.cap_low)}–${fmt(s.cap_high)}`],["Rebet gap",s.bet_gap_seconds+" sec"],["Cache lifetime",s.cache_seconds+" sec"]]);
+ // bets
+ $("betStats").innerHTML=stat("Slips today",`${S.slips_today} / ${s.max_slips_per_day}`,"First bets only")+stat("Daily loss ceiling",money(s.daily_loss_limit),"Config limit, not live")+stat("P&L (settled)",S.pnl.settled?sgn(S.pnl.profit):"—",`${S.pnl.settled} settled · ${S.pnl.pending} pending`);
+ $("betsTable").innerHTML=S.bets.length?S.bets.slice().reverse().map(b=>`<tr><td>${esc(String(b.ts).replace("T"," "))}</td><td><span class="kind ${b.kind==="rebet"?"rebet":"first"}">${esc(b.kind)}</span></td><td style="max-width:470px">${esc(String(b.legs).split(";").join("; "))}</td><td><strong>${esc(b.total_odds)}</strong></td><td>${money(b.stake)}</td></tr>`).join(""):`<tr><td colspan="5" class="muted">No bets logged yet.</td></tr>`;
+ // safety
+ const ending=S.stop||["halted","ready","stopped","view"].includes(st.phase);
+ $("safetyBadge").textContent=halted?"HALTED":"NO HALT";$("safetyBadge").className="tag "+(halted?"red-tag":"green-tag");
+  $("safetyMetrics").innerHTML=metric([["daily_loss_limit",money(s.daily_loss_limit)],["max_slips_per_day",s.max_slips_per_day],["Stake × (1 + max_rebets)",money(s.stake*(1+s.max_rebets))],["Worst-case daily stake",money(s.stake*(1+s.max_rebets)*s.max_slips_per_day)]]);
+ $("stopFeedback").textContent=S.stop?"STOP file exists: the bot ends its loop after its current step, then waits to be closed.":S.running?"Bot running. No STOP signal sent.":aon?"Automated mode is waiting between runs. STOP cancels it.":"Bot not running.";
+ document.querySelectorAll(".js-stop").forEach(b=>b.disabled=S.running?S.stop:!aon);document.querySelectorAll(".js-close").forEach(b=>b.disabled=!(S.running&&ending));
+ $("cfgForm").disabled=S.running;$("cfgShield").classList.toggle("hidden",!S.running);["cfgSave","cfgDefaults","cfgReset"].forEach(i=>$(i).classList.toggle("is-locked",S.running));
+ $("cfgLock").className=(S.running?"lock-box":"safe-box")+(!S.running&&!aon?" hidden":"");
+ $("cfgLock").textContent=S.running?`THE BOT IS RUNNING${aon?" (an Automated mode run)":""}: settings are locked and cannot be changed or saved until the run ends.${ahalt||halted?" It has halted: press Close bot window.":""}`:"Automated mode is waiting between runs: nothing is running, so you can edit and save. The next run reads the saved settings.";
+ paintAuto();paintMoney();
+}
+// Everything that shows Automated mode's state: banner tag, card pill, countdown, status line, Slip builder tag, browser tab title.
+let recvAt=Date.now();
+const siLeft=()=>S&&S.signin&&S.signin.wait!=null?Math.max(0,S.signin.wait-(Date.now()-recvAt)/1000):null;
+const autoLeft=()=>S&&S.auto.left!=null?Math.max(0,S.auto.left-(Date.now()-recvAt)/1000):0;
+let scanPh=null,scanT0=0;
+function paintScan(){ // the Run page's timer while the bot looks for matches: same bar as the wait timer on the Automated page
+ const st=S.st,ph=S.running?st.phase:null,acc=ph==="accumulating"&&st.timer,looking=ph==="idle"||ph==="building"||ph==="placed",key=acc?"acc":looking?"scan":null;
+ if(key!==scanPh){scanPh=key;scanT0=Date.now()}
+ const c=$("scanCard");c.classList.toggle("hidden",!key);if(!key)return;
+ const secs=(Date.now()-scanT0)/1000;
+ c.classList.toggle("hold",!!acc);
+ if(acc){const e=Math.min(st.timer[1],st.timer[0]+(Date.now()-recvAt)/1000),l=Math.max(0,Math.round(st.timer[1]-e));$("scanWord").textContent="Holding";$("scanLabel").textContent="Slip found: waiting before it is placed";$("scanTime").textContent=mmss(l);$("scanBar").style.width=Math.min(100,e/st.timer[1]*100)+"%"}
+ else{const d=S.cfg.slip.build_seconds;$("scanWord").textContent="Scanning";$("scanLabel").textContent=ph==="placed"?"Bet placed: looking for new games":"Looking for games that qualify";$("scanTime").textContent=mmss(Math.round(secs));$("scanBar").style.width=Math.min(100,secs/d*100)+"%"}
+ $("scanTime").classList.remove("soon")}
+function paintAuto(){
+ if(!S)return;paintScan();const A=S.auto,st=S.st,on=autoOn(),left=Math.round(autoLeft()),idle=A.state==="idle",lg=idle&&A.login,bad=st.phase==="halted"||A.state==="halted";
+ const sg=S.signin,sw=siLeft(),si=sg.on&&!S.running&&A.state!=="halted",siTxt=sg.trying?"SIGNING IN…":"SIGNING IN · next try "+mmss(Math.round(sw||0));
+ const atxt={idle:lg?"SIGNING BACK IN":"IDLE "+mmss(left),running:A.settling?"SETTLING":"RUNNING",window:"WAITING FOR WINDOW",cap:"DAILY CAP REACHED "+mmss(left),halted:"HALTED"}[A.state];
+ $("runTag").textContent=si?siTxt:atxt?"AUTO · "+atxt:st.phase.toUpperCase();$("runTag").className="tag "+(bad?"red-tag":si||S.running||A.state==="window"||A.state==="cap"?"amber-tag":"green-tag");
+ $("autoPill").textContent=si?siTxt:atxt||"OFF";$("autoPill").className="tag"+(A.state==="halted"?" red-tag":si?" amber-tag":idle?" green-tag":on?" amber-tag":"");
+ ["runTag","autoPill"].forEach(i=>$(i).classList.toggle("pulse",!!A.settling||si&&sg.trying));$("autoClock").classList.toggle("hidden",!idle&&A.state!=="cap");$("autoSpeed").classList.toggle("hidden",!idle||lg);
+ $("autoCountLabel").textContent=lg?"Signing back in · next try in":idle?"Next run in":"Resumes in";$("autoCount").textContent=mmss(left);$("autoCount").classList.toggle("soon",idle&&left<=10);
+ $("autoBar").style.width=(A.total?Math.min(100,Math.max(0,(1-left/A.total)*100)):0)+"%";
+ $("autoStatus").textContent=si&&A.state==="off"?"SIGNING IN: SportyBet logged you out, so it is signing in again with your saved details. The Sign-in tab shows each step.":{off:"Off. Turning it on starts a run now (inside active hours), then repeats after each idle time.",idle:lg?"SIGNING BACK IN: SportyBet logged you out or the connection dropped"+(A.reason?" ("+A.reason+")":"")+". Automated mode is not halted: it logs back in by itself, keeps trying until it works (next try in "+mmss(left)+"), then carries on.":"IDLE: nothing is running and no browser is open. The next run starts in "+mmss(left)+".",running:A.settling?"SETTLING: reading My Bets and the balance (no bot browser is open).":"RUNNING: an Automated mode run is in progress.",window:"WAITING FOR WINDOW: "+A.reason+".",cap:"DAILY CAP REACHED: "+A.reason+".",halted:"HALTED: "+A.reason+". Automated mode stays off until you turn it on again."}[A.state];
+ if(on&&!S.running){$("slipStatus").textContent="AUTO · "+atxt;$("slipStatus").className="tag "+(idle?"green-tag":"amber-tag")}
+ if(tab==="signin")paintSignin();const base="Redline — Live Bot Control";document.title=si?`🔑 ${sg.trying?"Signing in…":"Signing in · next try "+mmss(Math.round(sw||0))} · ${base}`:lg?`🔑 Signing back in · ${base}`:idle?`⏱ ${mmss(left)} · ${base}`:S.running?`● Running · ${base}`:base;
+}
+function paintSignin(){
+ const s=S.signin,w=siLeft(),[t,c,m]=s.trying?["SIGNING IN…","amber-tag pulse","A try is running now: SportyBet is open in the background and your saved phone and password are being typed in. It can take up to a minute, longer on a slow connection."]
+  :w!=null?["WAITING · next try "+mmss(Math.round(w)),"amber-tag","Not signed in. The next try starts by itself in "+mmss(Math.round(w))+". Tries wait 30 s, 1, 2, 4, then 5 minutes, so a wrong password is not hammered. If the connection is down it does not open a browser: it looks again every 15 s."]
+  :!s.creds?["NO LOGIN SAVED","amber-tag","No phone and password saved, so it cannot sign in by itself. Save them in Run > Account."]
+  :["NOT SIGNING IN","green-tag","Nothing to do: you are logged in, or no sign-in has been needed."];
+ $("siTag").textContent=t;$("siTag").className="tag "+c;$("siMsg").textContent=m;
+ $("siFacts").innerHTML=metric([["Failed tries in a row",s.fails],["Last reason",s.why||"—"],["Saved phone and password",s.creds?"yes":"no"]]);
+}
+async function loadSignin(){const r=await call("/api/signin");$("siLog").innerHTML=r.story.length?r.story.map(l=>`<div class="ln">${esc(l)}</div>`).join(""):`<div class="empty">Nothing yet. Every sign-in try is written here.</div>`}
+setInterval(()=>{if(tab==="signin")loadSignin()},2000);
+setInterval(paintAuto,1000);
+let toastT;
+function toast(m,kind="",go,ms=4000){const t=$("toast");t.className="toast fade "+kind+(go?" go":"");t.innerHTML="<span></span><button type=\"button\" aria-label=\"Close\">×</button>";t.firstChild.textContent=m;t.lastChild.onclick=hideToast;t.onclick=go?e=>{if(!e.target.closest("button")){hideToast();go()}}:null;void t.offsetWidth;t.classList.remove("fade");clearTimeout(toastT);toastT=setTimeout(hideToast,ms)}
+function hideToast(){const t=$("toast");clearTimeout(toastT);t.classList.add("fade");toastT=setTimeout(()=>t.classList.add("hidden"),250)}
+// In-app dialogs. ask() resolves true/false, tell() resolves when closed. Enter confirms, Esc or a click outside cancels.
+function dialog(msg,yes,no,danger){return new Promise(done=>{
+ const back=document.createElement("div"),prev=document.activeElement;back.className="dlg-back";
+ back.innerHTML=`<div class="dlg" role="dialog" aria-modal="true"><p></p><div class="actions"></div></div>`;back.querySelector("p").textContent=msg;
+ const acts=back.querySelector(".actions"),end=v=>{back.remove();document.removeEventListener("keydown",key,true);if(prev&&prev.focus)prev.focus();done(v)},
+  btn=(t,cls,v)=>{const b=document.createElement("button");b.type="button";b.className="btn "+cls;b.textContent=t;b.onclick=()=>end(v);acts.appendChild(b);return b},
+  key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();end(false)}else if(e.key==="Tab"){const b=[...acts.children],i=b.indexOf(document.activeElement);e.preventDefault();b[(i+(e.shiftKey?b.length-1:1))%b.length].focus()}};
+ if(no)btn(no,"btn-quiet",false);const ok=btn(yes,danger?"btn-danger":"btn-primary",true);
+ back.onclick=e=>{if(e.target===back)end(false)};document.addEventListener("keydown",key,true);document.body.appendChild(back);ok.focus()})}
+const ask=m=>dialog(m,"Confirm","Cancel",/\bREAL\b|real bets/.test(m)),tell=m=>dialog(m,"OK");
+function lockNotice(){toast("The bot is running"+(autoOn()?" (an Automated mode run)":"")+": settings are locked until the run ends.","warn");const b=$("cfgLock");b.classList.remove("flash");void b.offsetWidth;b.classList.add("flash");b.scrollIntoView({block:"nearest",behavior:"smooth"})}
+$("cfgShield").onclick=lockNotice;
+const skip=async m=>{if(m===0&&!S.cfg.slip.dry_run&&!await ask("Dry run is OFF: this starts a run now, and it WILL place real bets if games qualify. Run now?"))return;const r=await call("/api/auto_wait",{minutes:m});$("autoMsg").innerHTML=replyText(r);refresh()};
+$("autoSkip1").onclick=()=>skip(1);$("autoSkip5").onclick=()=>skip(5);$("autoNow").onclick=()=>skip(0);
+
+function renderScanner(d){
+ lastScan=d;
+ const ks=picked(),cfg=S.cfg.sports,rows=k=>Array.isArray(d[k])?d[k]:[];
+ if(!ks.length){$("scannerStats").innerHTML="";$("scannerContent").innerHTML=`<div class="empty">Select at least one sport on the Run tab.</div>`;return}
+ const mode=runMode(),rl=k=>[].concat(mode.safe?cfg[k].safe||cfg[k].rules:cfg[k].rules),lo=Math.min(...ks.flatMap(k=>rl(k).map(r=>r.odds[0]))),hi=Math.max(...ks.flatMap(k=>rl(k).map(r=>r.odds[1])));
+ $("scannerStats").innerHTML=stat("Qualifying matches",ks.reduce((a,k)=>a+rows(k).length,0),"By the lead and minute rules")+stat("Sports selected",ks.length,"One shared accumulator")+stat("Per-leg odds range",`${fmt(lo)}–${fmt(hi)}`,"Checked on the page at click time")+stat("Refresh","5 s","Same feeds the bot polls");
+ $("scannerContent").innerHTML=ks.map(k=>{
+  const list=rows(k);
+  const strips=rl(k).map((r,i)=>[...(mode.safe&&!i?["SAFE"]:[]),...(rl(k).length>1?[`Criteria ${i+1}`]:[]),`Odds ${fmt(r.odds[0])}–${fmt(r.odds[1])}`,...Object.entries(r).filter(([a])=>a!=="odds").map(([a,b])=>a==="max_remaining"?`time left ≤ ${Math.floor(b/60)}:${String(b%60).padStart(2,"0")}`:`${a.replace(/_/g," ")} ${b}`)]);
+  return `<div class="card sport-block"><div class="section-title"><h3>${esc(nm(k))}</h3><span>${list.length} qualifying ${list.length===1?"match":"matches"}</span></div>${strips.map(c=>`<div class="rule-strip">${c.map(x=>`<span class="rule-chip">${esc(x)}</span>`).join("")}</div>`).join("")}<div class="match-list">${list.length?list.map(m=>`<div class="match-row"><div><div class="match-name">${esc(m.home)} <span class="muted">vs</span> ${esc(m.away)}</div><div class="match-sub">${esc(m.leader==="home"?m.home:m.away)} leading · ${m.minute?esc(m.minute)+"'":"—"}</div></div><div class="score">+${esc(m.lead)}</div><div class="match-side"><div class="odds">—</div><div class="match-sub">Price read on page</div></div></div>`).join(""):`<div class="empty">No qualifying matches right now.</div>`}</div></div>`;
+ }).join("");
+}
+async function pollScan(){
+ if(scanning)return;scanning=true;
+ while(tab==="scanner"){
+  try{const d=await call("/api/scan",runMode());d.error?$("scannerContent").innerHTML=`<div class="empty red">${esc(d.error)}</div>`:renderScanner(d)}catch(e){}
+  await new Promise(r=>setTimeout(r,5000));
+ }
+ scanning=false;
+}
+
+let analyzing=false,anSport=lsGet("redline-an-sport")||null,anSafe=false; // anSafe: which rule set the "Can the bot bet" card shows
+ // anSport: the sport in the odds graph (the server falls back to football, else the first one switched on)
+async function loadAnalytics(){try{renderAnalytics(await call("/api/analytics",{sport:anSport,safe:anSafe}))}catch(e){}}
+$("anSport").onchange=e=>{anSport=e.target.value;lsSet("redline-an-sport",anSport);loadAnalytics()};
+$("anModeN").onclick=()=>{anSafe=false;loadAnalytics()};$("anModeS").onclick=()=>{anSafe=true;loadAnalytics()};
+async function pollAnalytics(){
+ if(analyzing)return;analyzing=true;
+ while(tab==="analytics"){
+  try{await call("/api/scan",{...runMode(),odds:true})}catch(e){} // the same real scan round Scanner uses; odds:true makes it fetch the odds feeds too
+  await loadAnalytics();
+  await new Promise(r=>setTimeout(r,5000));
+ }
+ analyzing=false;
+}
+const cssVar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function chartSetup(cv){const dpr=window.devicePixelRatio||1,h=+(cv.dataset.h||(cv.dataset.h=cv.height)); // the CSS size is fixed once; only the bitmap scales with the screen's pixel ratio (it used to multiply the height on every redraw)
+ cv.style.height=h+"px";cv.style.width="100%";const w=Math.floor(cv.getBoundingClientRect().width)||cv.parentElement.clientWidth||300;
+ cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const x=cv.getContext("2d");x.scale(dpr,dpr);x.clearRect(0,0,w,h);return{x,w,h}}
+function noData(x,w,h){x.fillStyle=cssVar("--text-dim");x.font="12px sans-serif";x.fillText("No data yet - leave this tab open a while",8,h/2)}
+const hhmm=ts=>new Date(ts*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+let hovTip;
+function hover(cv,n,at,html){ // n points; at(i) = x in CSS px of point i; html(i) = tooltip text. Shown while the arrow is over the graph.
+ cv._hv={n,at,html};if(cv._hvOn)return;cv._hvOn=true;
+ cv.addEventListener("mousemove",e=>{const d=cv._hv;if(!d||!d.n)return;const r=cv.getBoundingClientRect(),mx=e.clientX-r.left;let b=0,bd=1e9;
+  for(let i=0;i<d.n;i++){const k=Math.abs(d.at(i)-mx);if(k<bd){bd=k;b=i}}
+  if(!hovTip){hovTip=document.createElement("div");hovTip.className="hovtip";document.body.appendChild(hovTip)}
+  hovTip.innerHTML=d.html(b);hovTip.style.display="block";const tw=hovTip.offsetWidth;
+  hovTip.style.left=Math.max(4,Math.min(innerWidth-tw-4,e.clientX+14))+"px";hovTip.style.top=(e.clientY+16)+"px"});
+ cv.addEventListener("mouseleave",()=>{if(hovTip)hovTip.style.display="none"})}
+function drawLine(cv,pts,color,tip){ // pts: numbers, null = gap
+ const{x,w,h}=chartSetup(cv),pad=8,vals=pts.filter(v=>v!=null);
+ if(!vals.length)return noData(x,w,h);
+ const lo=Math.min(0,...vals),hi=Math.max(1,...vals),sx=i=>pad+(w-2*pad)*(pts.length<2?1:i/(pts.length-1)),sy=v=>h-pad-(h-2*pad)*(v-lo)/((hi-lo)||1);
+ x.strokeStyle=color;x.lineWidth=2;x.lineJoin="round";x.beginPath();let started=false;
+ pts.forEach((v,i)=>{if(v==null)return(started=false);const X=sx(i),Y=sy(v);started?x.lineTo(X,Y):x.moveTo(X,Y);started=true});
+ x.stroke();
+ x.fillStyle=cssVar("--text-dim");x.font="11px sans-serif";x.fillText(hi.toFixed(0),pad,12);x.fillText(lo.toFixed(0),pad,h-3);
+ if(tip)hover(cv,pts.length,sx,tip)
+}
+function drawRange(cv,rows,color,tip){ // rows: {lo,hi,avg} or null, same x-axis spacing as drawLine
+ const{x,w,h}=chartSetup(cv),pad=8,have=rows.filter(Boolean);
+ if(!have.length)return noData(x,w,h);
+ const lo=Math.min(...have.map(r=>r.lo)),hi=Math.max(...have.map(r=>r.hi)),sx=i=>pad+(w-2*pad)*(rows.length<2?1:i/(rows.length-1)),sy=v=>h-pad-(h-2*pad)*(v-lo)/((hi-lo)||1);
+ x.strokeStyle=color;x.fillStyle=color;x.lineWidth=2;
+ rows.forEach((r,i)=>{if(!r)return;const X=sx(i);x.beginPath();x.moveTo(X,sy(r.lo));x.lineTo(X,sy(r.hi));x.stroke();x.fillRect(X-2,sy(r.avg)-2,4,4)});
+ x.fillStyle=cssVar("--text-dim");x.font="11px sans-serif";x.fillText(hi.toFixed(2),pad,12);x.fillText(lo.toFixed(2),pad,h-3);
+ if(tip)hover(cv,rows.length,sx,tip)
+}
+function drawBars(cv,hourly,curHour,tip){ // hourly: 24 x {tot,avg,peak,n}
+ const{x,w,h}=chartSetup(cv),pad=18,top=14,vals=hourly.map(b=>b.tot||0),hi=Math.max(1,...vals),bw=(w-2*pad)/24;
+ hourly.forEach((b,i)=>{const bh=b.tot?(h-pad-top)*b.tot/hi:1,X=pad+i*bw;
+  x.fillStyle=i===curHour?cssVar("--accent"):(b.n?cssVar("--success"):cssVar("--border"));
+  x.fillRect(X+1,h-pad-bh,Math.max(1,bw-2),bh)});
+ x.fillStyle=cssVar("--text-dim");x.font="10px sans-serif";[0,6,12,18].forEach(i=>x.fillText(String(i).padStart(2,"0")+":00",pad+i*bw,h-4));
+ if(tip)hover(cv,24,i=>pad+(i+.5)*bw,tip)
+}
+function drawTarget(cv,pts,target,tip){ // pts: total odds the bot could build per scan (null = no reading); dashed = the total it needs; green while that is reached
+ const{x,w,h}=chartSetup(cv),pad=8,vals=pts.filter(v=>v!=null);
+ if(!vals.length)return noData(x,w,h);
+ const hi=Math.max(target*1.04,...vals),sx=i=>pad+(w-2*pad)*(pts.length<2?1:i/(pts.length-1)),sy=v=>h-pad-14-(h-2*pad-14)*(v-1)/((hi-1)||1);
+ x.setLineDash([5,4]);x.strokeStyle=cssVar("--warning");x.lineWidth=1.5;x.beginPath();x.moveTo(pad,sy(target));x.lineTo(w-pad,sy(target));x.stroke();x.setLineDash([]);
+ x.lineWidth=2.5;x.lineJoin="round";
+ pts.forEach((v,i)=>{if(v==null||i===0||pts[i-1]==null)return;x.strokeStyle=cssVar(v>=target?"--success":"--danger");x.beginPath();x.moveTo(sx(i-1),sy(pts[i-1]));x.lineTo(sx(i),sy(v));x.stroke()});
+ x.fillStyle=cssVar("--text-dim");x.font="11px sans-serif";x.fillText("needs ×"+target.toFixed(2),pad,Math.max(12,sy(target)-5));x.fillText("×"+hi.toFixed(2),w-pad-40,12);x.fillText("×1.00",pad,h-18);x.fillText("1 h ago",pad,h-3);x.fillText("now",w-pad-24,h-3);
+ if(tip)hover(cv,pts.length,sx,tip)
+}
+function renderAvail(a){
+ const mode=a.mode,cur=a.modes[mode],name=mode==="safe"?"Safe":"Normal";
+ [["anModeN","normal","Normal"],["anModeS","safe","Safe"]].forEach(([id,m,l])=>{const x=a.modes[m],b=$(id);b.className="btn "+(m===mode?"btn-primary":"btn-quiet");b.textContent=x?`${l} · ${x.ready?"READY":"waiting"} · ×${x.t.toFixed(2)}`:l});
+ const by=cur&&Object.entries(cur.by).map(([k,n])=>`${NAMES[k]||k} ${n}`).join(", "),old=a.age>20?` (last reading ${a.age} s ago: this tab refreshes it every 5 s)`:"";
+ $("anAvailMsg").innerHTML=!cur?"No reading yet: it appears after the first scan (about 5 s).":cur.ready
+  ?`<span class="tag green-tag">READY</span> The bot could build a slip right now with the ${name} rules: ${cur.n} matching leg${cur.n===1?"":"s"} (${esc(by)}), total odds <strong>×${cur.t.toFixed(2)}</strong>, it needs ×${a.target.toFixed(2)}. Start the bot now.${esc(old)}`
+  :`<span class="tag amber-tag">WAITING</span> ${cur.n?`${name} rules: ${cur.n} matching leg${cur.n===1?"":"s"} (${esc(by)}) add up to <strong>×${cur.t.toFixed(2)}</strong>, but the bot needs ×${a.target.toFixed(2)}.`:`No live match passes the ${name} rules right now.`} Don't start the bot yet.${esc(old)}`;
+ drawTarget($("anAvail"),a.series.map(r=>r.t),a.target,i=>{const r=a.series[i],ok=r.t!=null&&r.n>0&&r.t>=a.target;return`<b>${hhmm(r.ts)}</b><br>Qualifying matches: ${r.n??"-"}<br>Odds at that time: ${r.t!=null?"×"+r.t.toFixed(2):"-"} (needs ×${a.target.toFixed(2)})<br>Can the bot bet: <b style="color:var(${ok?"--success":"--danger"})">${r.t==null?"no reading":ok?"YES":"NO"}</b>`});
+ $("anAvailHint").textContent=`Last hour, ${name} rules, every enabled sport together. The line is the total odds of the best slip the bot could build at that moment (up to ${a.max_legs} legs, highest prices first, real prices from SportyBet's full live list); the dashed line is your minimum total odds. Green = the bot could have bet.`;
+ $("anAvailRows").innerHTML=a.legs.length?a.legs.map(l=>`<tr><td>${esc(NAMES[l.sport]||l.sport)}</td><td>${esc(l.match)}</td><td>${l.odds.toFixed(2)}</td><td>${l.lead}</td><td>${l.minute}</td><td>${l.in?"yes":"over the leg limit"}</td></tr>`).join(""):`<tr><td colspan="6" class="muted">No match passes the ${name} rules right now.</td></tr>`
+}
+const trend=vals=>{ // the last ~6 scans against the 6 before: a short recent reading, not a forecast
+ const v=vals.filter(x=>x!=null);if(v.length<4)return"";
+ const k=Math.min(6,Math.floor(v.length/2)),avg=a=>a.reduce((s,x)=>s+x,0)/a.length,r=avg(v.slice(-k)),p=avg(v.slice(-2*k,-k));
+ if(!p)return r?" · ⬆ matches just appeared":"";
+ const c=(r-p)/p;return c>.03?" · ⬆ more matches lately":c<-.03?" · ⬇ fewer matches lately":" · steady"};
+const NAMES_MODE=()=>anSafe?"Safe":"Normal";
+function renderAnalytics(d){
+ if(!d||d.error)return;
+ if(d.avail&&d.avail.mode!==(anSafe?"safe":"normal"))return; // a late answer for the mode you just left
+ if(!anSport||!d.sports.includes(anSport))anSport=d.sport;else if(d.sport!==anSport)return; // a late answer for the sport you just left
+ if(d.avail)renderAvail(d.avail);
+ if(!d||d.error)return;
+ const live=d.live||[],ns=live.map(r=>r.n);
+ $("anLiveNow").textContent=(ns.length?`now: ${ns[ns.length-1]}`:"—")+trend(ns);
+ drawLine($("anLive"),ns,cssVar("--accent"),i=>`<b>${hhmm(live[i].ts)}</b><br>Qualifying matches: ${ns[i]}`);
+ const oddsRows=live.map(r=>r.avg==null?null:{lo:+r.lo,hi:+r.hi,avg:+r.avg}),lastOdds=[...oddsRows].reverse().find(Boolean);
+ $("anOddsNow").textContent=lastOdds?`now: ${lastOdds.lo.toFixed(2)}–${lastOdds.hi.toFixed(2)}`:"—";
+ drawRange($("anOdds"),oddsRows,cssVar("--success"),i=>{const o=oddsRows[i];return`<b>${hhmm(live[i].ts)}</b><br>`+(o?`Odds at that time: ${o.lo.toFixed(2)}–${o.hi.toFixed(2)}<br>Average: ${o.avg.toFixed(2)}`:"No odds reading")});
+ const nm_=NAMES[d.sport]||d.sport||"",sel=$("anSport"),want=d.sports.join();
+ if(sel.dataset.k!==want){sel.dataset.k=want;sel.innerHTML=d.sports.map(n=>`<option value="${esc(n)}">${esc(NAMES[n]||n)}</option>`).join("")}
+ sel.value=anSport||"";sel.disabled=!d.sports.length;
+ $("anOddsTitle").textContent=d.sport?`${nm_} leader odds (lead ≥ ${d.min_lead})`:"Leader odds";
+ const k=live.length?live[live.length-1].k:0;
+ $("anOddsHint").textContent=d.sport?`The range (bar) and average (dot) of the leading side's odds on live ${nm_.toLowerCase()} matches that lead by at least ${d.min_lead}${k?`, from ${k} match${k===1?"":"es"} now`:""}. Pick any sport you switched on in Settings. Prices come from SportyBet's full live list and are fetched only while this tab is open.`:"";
+ const o=d.outlook,ms={rising:["RISING","amber-tag"],falling:["FALLING","amber-tag"],steady:["STEADY","green-tag"],unclear:["UNCLEAR","tag"],wait:["COLLECTING","tag"]},m=o&&ms[o.state]||["",""];
+ $("anOutlook").innerHTML=o?`<span class="tag ${o.urgent?"red-tag":m[1]}">${o.urgent?"STAKE FAST":m[0]}</span> ${esc(o.msg)}<div class="hint" style="margin:6px 0 0">A straight-line trend of the last 3 minutes, pushed 5 minutes ahead and read against your odds range. A hint, not a promise: a match joining or leaving the list also moves the average.</div>`:"No sport is switched on in Settings.";
+ const hourly=d.hourly||Array(24).fill({tot:null,avg:null,peak:null,n:0});
+ drawBars($("anHourly"),hourly,d.hour,i=>{const b=hourly[i],hh=String(i).padStart(2,"0");return`<b>${hh}:00–${hh}:59</b>${i===d.hour?" (now)":""}<br>`+(b.n?`Total accumulated odds: ×${b.tot.toFixed(2)}<br>Avg: ×${b.avg.toFixed(2)} · Peak: ×${b.peak.toFixed(2)}<br>Avg qualifying matches: ${b.q}<br>Readings logged: ${b.n}`:"No odds history for this hour yet")});
+ $("anHourNow").textContent=`current hour: ${String(d.hour).padStart(2,"0")}:00`;
+ const seen=hourly.map((b,i)=>({...b,i})).filter(b=>b.n);
+ if(seen.length){const best=seen.reduce((a,b)=>b.tot>a.tot?b:a).i;
+  $("anHourlyMsg").textContent=`From ${seen.reduce((a,b)=>a+b.n,0)} scans so far: ${String(best).padStart(2,"0")}:00 has had the highest total accumulated odds (×${hourly[best].tot.toFixed(2)} over ${hourly[best].n} readings, ${NAMES_MODE()} rules). Grey bars have no odds history yet; it fills in while the Analytics tab is open.`}
+}
+
+// Phone panel: live picture of the bot's browser. Drag or use the wheel to scroll like a phone; tapping and typing need Control.
+let viewing=false,frameN=-1,vh=720,drag=null,vel=0,pend=0,pos={x:.5,y:.5}; // vh = height of the bot's page in its own pixels
+const img=$("viewImg"),vbox=img.parentElement,send=o=>call("/api/input",o);
+let zoom=1; // 1x, 2x, 3x: the picture gets wider than the screen and you drag sideways to pan
+const IGNORE=["Shift","Control","Alt","Meta","CapsLock"];
+const fromImg=e=>{const r=img.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height}};
+const pageY=px=>px*vh/img.getBoundingClientRect().height; // screen pixels -> the bot page's own pixels
+const fit=()=>{const s=img.style,w0=img.naturalWidth,h0=img.naturalHeight,full=$("phoneCard").classList.contains("full");
+ if(!w0){s.width=s.height=s.maxHeight=s.maxWidth="";return}
+ if(full){const k=Math.min(($("phoneCard").clientWidth-48)/w0,(innerHeight-150)/h0),w=Math.floor(w0*k)*zoom;s.width=w+"px";s.height=Math.round(w*h0/w0)+"px";s.maxHeight=s.maxWidth="none"} // Expand view: whole pixels, same aspect ratio
+ else{s.height=s.maxHeight="";s.width=zoom>1?zoom*100+"%":"";s.maxWidth=zoom>1?"none":""}
+ vbox.scrollLeft=Math.min(vbox.scrollLeft,Math.max(0,vbox.scrollWidth-vbox.clientWidth))};
+addEventListener("resize",fit);
+img.onload=()=>{$("phone").classList.toggle("portrait",img.naturalHeight>img.naturalWidth);fit()}; // upright phone frame when the page is a phone page
+async function pollView(){
+ if(viewing)return;viewing=true;
+ while(tab==="run"){
+  let wait=0;
+  try{
+   const r=await fetch("/api/frame?after="+frameN); // the server holds this request until a newer frame exists
+   if(r.ok){const n=+r.headers.get("X-Frame");if(n!==frameN){frameN=n;const sz=r.headers.get("X-Size");vh=+sz.split("x")[1];$("viewTag").textContent="LIVE · "+sz.replace("x","×");$("viewTag").className="tag green-tag";const u=URL.createObjectURL(await r.blob()),next=new Image();next.src=u;try{await next.decode()}catch(e){}const old=img.src;img.src=u;img.classList.remove("hidden");$("viewMsg").classList.add("hidden");if(old.startsWith("blob:"))URL.revokeObjectURL(old)}}
+   else{$("viewTag").textContent="NO SIGNAL";$("viewTag").className="tag amber-tag";$("viewMsg").textContent=(await r.json()).error;$("viewMsg").classList.remove("hidden");img.classList.add("hidden");wait=600}
+  }catch(e){wait=1000}
+  if(wait)await new Promise(r=>setTimeout(r,wait));
+ }
+ viewing=false;
+}
+img.addEventListener("pointerdown",e=>{img.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,t:e.timeStamp,moved:0};vel=0;img.focus()});
+img.addEventListener("pointermove",e=>{
+ if(!drag)return;
+ const d=drag.y-e.clientY,dx=e.clientX-drag.x,dt=Math.max(8,e.timeStamp-drag.t);
+ drag.y=e.clientY;drag.x=e.clientX;drag.t=e.timeStamp;drag.moved+=Math.abs(d)+Math.abs(dx);
+ if(zoom>1)vbox.scrollLeft-=dx; // sideways: move the zoomed picture
+ if(drag.moved>6){pos=fromImg(e);pend+=pageY(d);vel=d/dt*60} // finger up = page scrolls down
+});
+img.addEventListener("pointerup",e=>{
+ if(drag&&drag.moved<=6&&$("ctl").checked)send({type:"click",...fromImg(e)}); // a tap
+ if(drag&&e.timeStamp-drag.t>80)vel=0; // held still before letting go: no glide
+ drag=null;
+});
+img.addEventListener("pointercancel",()=>{drag=null});
+img.addEventListener("wheel",e=>{e.preventDefault();pos=fromImg(e);pend+=e.deltaY},{passive:false});
+img.addEventListener("keydown",e=>{if(!$("ctl").checked||e.ctrlKey||e.metaKey||e.altKey||IGNORE.includes(e.key))return;e.preventDefault();send({type:"key",key:e.key})});
+setInterval(()=>{ // one scroll message every 60 ms, plus a phone-like glide after letting go
+ if(!drag&&Math.abs(vel)>0.3){pend+=pageY(vel);vel*=0.9}
+ if(pend){send({type:"wheel",...pos,dy:pend});pend=0}
+},60);
+$("ctl").onchange=async e=>{const c=e.target;
+ if(c.checked&&S&&S.running&&!await ask("Control sends your taps and keys to the page the bot is driving. A stray tap can change its betslip. Turn on?"))c.checked=false;
+ img.classList.toggle("ctl",c.checked)};
+// Run > Account: log in to SportyBet in the bot's browser (shown in the same screen panel); login.py saves it for the bot, My Bets and Automated mode.
+const ACC_UI={in:["LOGGED IN","green-tag","You are logged in. The bot, My Bets and Automated mode use this login."],out:["LOGGED OUT","amber-tag","SportyBet has logged you out. Press Re-login."],unknown:["NOT CHECKED","amber-tag","Press Login to log in, or Check login to see if you still are."]};
+let accAuto=false,reading=false;
+function setSub(s){const a=s==="account";$("accPane").classList.toggle("hidden",!a);$("runHead").classList.toggle("hidden",a);$("runSplit").classList.toggle("hidden",a);document.querySelectorAll("[data-sub]").forEach(b=>b.classList.toggle("active",b.dataset.sub===s));(a?$("accSlot"):$("runStick")).appendChild($("phoneCard"));if(a)accRefresh()}
+document.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>setSub(b.dataset.sub));
+async function accRefresh(){
+ const r=await call("/api/account");$("credState").textContent=r.creds?"saved":"not saved";const u=ACC_UI[r.state]||ACC_UI.unknown;
+ $("accTag").textContent=r.logging?"LOGGING IN":r.trying?"SIGNING BACK IN…":r.next_in!=null&&r.state!=="in"?"SIGNING BACK IN":r.bot?"BOT RUNNING":u[0];$("accTag").className="tag "+(r.logging||r.trying||r.next_in!=null&&r.state!=="in"?"amber-tag":r.bot?"amber-tag":u[1]);
+ $("accMsg").textContent=r.logging?"Log in on the screen at the right. This page notices when it works.":r.bot?"The bot is running. Stop it before logging in again (it uses the same browser).":r.trying?"Logged out: logging back in with your saved details (up to a minute).":r.next_in!=null&&r.state!=="in"?"Logged out. Signing back in automatically with your saved details: next try in "+mmss(r.next_in)+"."+(r.why?" Last try failed: "+r.why:""):r.state==="out"&&r.why?"Could not log back in: "+r.why:u[2];
+ $("accLogin").textContent=r.state==="out"?"Re-login":"Login";$("accLogin").classList.toggle("hidden",r.logging);$("accCancel").classList.toggle("hidden",!r.logging);
+ $("accLogin").disabled=$("accCheck").disabled=r.bot;$("accRead").disabled=r.bot||reading;$("accRead").classList.toggle("hidden",r.logging);
+ const d=r.read;$("accRes").innerHTML=!d?"":d.state==="out"?metric([["Balance","Logged out: press Re-login above"],["Read at",new Date(d.at*1000).toLocaleString()]]):metric([["Balance (NGN)",d.balance==null?"not shown":fmt(d.balance)],["Open bets",d.stakes.length?`${d.stakes.length} (stakes ${d.stakes.map(fmt).join(", ")})`:"0"],["Read at",new Date(d.at*1000).toLocaleString()]]);$("accCheck").classList.toggle("hidden",r.logging);
+ if(r.logging&&!accAuto){accAuto=true;$("ctl").checked=true;img.classList.add("ctl")}else if(!r.logging)accAuto=false;
+}
+$("credSave").onclick=async()=>{const r=await call("/api/account_creds",{phone:$("credPhone").value,password:$("credPass").value});$("credPass").value="";$("credMsg").textContent=r.error?r.error:"Saved. Press Check login to try it.";accRefresh()};
+$("credPeek").onclick=()=>{const h=$("credPass").type==="password";$("credPass").type=h?"text":"password";$("credPeek").textContent=h?"Hide":"Show"};
+$("accLogout").onclick=async()=>{if(!await ask("Log out of SportyBet here, to test the auto re-login? Then press Check login."))return;$("accLogout").disabled=true;const r=await call("/api/account_logout",{});if(r.error)await tell(r.error);$("accLogout").disabled=false;accRefresh()};
+$("accLogin").onclick=async()=>{const r=await call("/api/account_login",{});if(r.error)await tell(r.error);accRefresh()};
+$("accCancel").onclick=async()=>{await call("/api/account_cancel",{});accRefresh()};
+$("accCheck").onclick=async()=>{$("accCheck").disabled=true;$("accTag").textContent="CHECKING…";$("accMsg").textContent="Opening SportyBet to see if you are logged in (up to a minute).";const r=await call("/api/account_check",{});if(r.error)await tell(r.error);accRefresh()};
+$("accRead").onclick=async()=>{reading=true;$("accRead").disabled=true;$("accTag").textContent="READING…";$("accMsg").textContent="Opening SportyBet to read your balance (up to a minute).";const r=await call("/api/account_balance",{});reading=false;if(r.error)await tell(r.error);accRefresh()};
+setInterval(()=>{if(tab==="run"&&!$("accPane").classList.contains("hidden"))accRefresh()},2000);
+$("zoomBtn").onclick=()=>{zoom=zoom%3+1;$("zoomBtn").textContent="Zoom "+zoom+"×";fit();vbox.scrollLeft=(vbox.scrollWidth-vbox.clientWidth)/2};
+$("expandBtn").onclick=()=>{$("expandBtn").textContent=$("phoneCard").classList.toggle("full")?"Close":"Expand";fit()};
+
+async function act(path){const r=await call(path,{});if(r.error)await tell(r.error);refresh()}
+$("startBtn").onclick=async()=>{
+ const sports=picked();if(!sports.length)return tell("Select at least one sport.");
+ if(!S.cfg.slip.dry_run&&!await ask("Your settings have dry run turned OFF: this run WILL place real bets. Start?"))return;
+ $("startBtn").classList.add("busy");const r=await call("/api/start",{sports,max_total:$("maxTotal").value,max_game:$("maxGame").value,...runMode()});
+ $("startBtn").classList.remove("busy");if(r.error)return tell(r.error);
+ await refresh();
+};
+document.querySelectorAll(".js-stop").forEach(b=>b.onclick=()=>act("/api/stop"));
+document.querySelectorAll(".js-close").forEach(b=>b.onclick=()=>act("/api/close"));
+
+// Settings: edits a copy of config.json (CFG), saved whole through /api/config. Blank rule box = rule off.
+const SLIP=[["Building a slip",[["min_total_odds","Lowest slip odds",.01,1],["max_legs","Matches per slip (most)",1,1],["build_seconds","Time to build a slip (s)",1,1],["accumulate_seconds","Extra time to add matches (s)",1,0]]],
+ ["Amounts & repeat bets",[["stake","Bet amount (₦)",1,10],["max_rebets","Repeat bets (most)",1,0],["cap_low","Repeat bet: lowest odds",.01,1],["cap_high","Repeat bet: highest odds",.01,1],["bet_gap_seconds","Pause before a repeat bet (s)",1,0],["max_appearances","Times to bet the same slip (most)",1,1]]],
+ ["Limits",[["max_slips_per_day","Slips per day (most)",1,1],["daily_loss_limit","Most to bet per day (₦)",1,0]]],
+ ["Site & timing",[["busy_wait_seconds","Wait when the site is busy (s)",1,0],["busy_retries","Tries when the site is busy",1,0],["cache_seconds","Remember a slip for (s)",1,0]]]];
+let CFG=null,SAVED=null,cfgDirty=false;
+const setDirty=d=>{cfgDirty=d;$("cfgDirty").classList.toggle("hidden",!d)},
+ nums=p=>(p||[]).map(x=>+(String(x).match(/\d+/)||[0])[0]),
+ liveOn=(l,p)=>(l||[]).some(x=>p.startsWith(String(x).toLowerCase()));
+function ruleGrid(k,blk,r,oddsMax){
+ const sp=CFG.sports[k],L=LIM[k]||{lead:5,trail:5},u=UNIT[k]||"sets";
+ const all=[].concat(sp.rules,sp.safe||[]),has=x=>all.some(c=>x in c),live=r.live||sp.live,on=sp.periods.filter(p=>liveOn(live,p));
+ return `<div class="field-grid cfg" data-sport="${esc(k)}" data-blk="${blk}">`
+  +box("odds0","Lowest odds",r.odds[0].toFixed(2),1,oddsMax,.01)+box("odds1","Highest odds",r.odds[1].toFixed(2),1,oddsMax,.01)
+  +box("min_lead",`Lead needed (${esc(u)})`,r.min_lead,0,L.lead,1)+(has("min_minute")||L.minute?box("min_minute","Earliest minute",r.min_minute,0,L.minute||90,1):"")+(has("max_minute")?box("max_minute","Latest minute",r.max_minute,0,L.minute||90,1):"")
+  +(has("max_remaining")?box("max_remaining","Minutes left (at most)",r.max_remaining==null?"":r.max_remaining/60,0,20,.5):"")
+  +(has("max_trailing_score")?box("max_trailing_score",`Other team's ${esc(u)} (at most)`,r.max_trailing_score,0,L.trail,1):"")
+  +(u==="sets"?box("min_game_lead","Leading this set by (games)",r.min_game_lead,0,10,1):"")
+  +`<div class="field" style="grid-column:1/-1"><label>When it may bet<button type="button" class="info" data-tip="periods" aria-label="What is this?"></button></label><div class="checks" data-live data-orig="${esc(on.join())}">${sp.periods.map(p=>`<label class="sport-option"><input type="checkbox" value="${esc(p)}"${on.includes(p)?" checked":""}>${esc(p)}</label>`).join("")}</div></div></div>`}
+const critWrap=g=>`<div class="crit"><div class="crit-head"><span></span><button type="button" class="btn btn-quiet crit-del" title="Remove this criteria" aria-label="Remove this criteria">×</button></div>${g}</div>`,
+ critBlock=(k,blk,v,max)=>{const l=[].concat(v);return `<div class="crit-list${l.length>1?" multi":""}" data-sport="${esc(k)}" data-blk="${blk}">${l.map(r=>critWrap(ruleGrid(k,blk,r,max))).join("")}</div><button type="button" class="btn btn-quiet crit-add">+ Add criteria</button>`};
+// + copies the last criteria AS NOW TYPED; × removes one (the first one stays). A match is picked when it passes any one criteria.
+document.querySelector("#tab-settings").addEventListener("click",e=>{const a=e.target.closest(".crit-add"),x=e.target.closest(".crit-del");if(!a&&!x)return;
+ const l=a?a.previousElementSibling:x.closest(".crit-list");
+ if(a){const last=l.lastElementChild,n=last.cloneNode(true),f=q=>[...q.querySelectorAll("input,select")];f(last).forEach((i,j)=>{const t=f(n)[j];if(i.type==="checkbox")t.checked=i.checked;else t.value=i.value});l.appendChild(n)}else x.closest(".crit").remove();
+ l.classList.toggle("multi",l.children.length>1);l.dispatchEvent(new Event("input",{bubbles:true}))});
+function renderSettings(){
+ $("cfgBody").innerHTML=SLIP.map(([t,f])=>`<div class="card"><div class="section-title"><h3>${t}</h3><span>slip</span></div><div class="field-grid cfg" data-slip>${f.map(([k,l,st,mn])=>box(k,l,CFG.slip[k],mn,"",st)).join("")}</div>${t==="Limits"?`<div class="hint" id="worst"></div>`:""}</div>`).join("")
+  +`<div class="card"><div class="section-title"><h3>Run mode</h3><span>slip</span></div><div class="checks"><label class="sport-option"><input type="checkbox" data-flag="dry_run"${CFG.slip.dry_run?" checked":""}>Dry run: practice, place no real bets<button type="button" class="info" data-tip="dry_run" aria-label="What is this?"></button></label><label class="sport-option"><input type="checkbox" data-flag="stake_confirmed"${CFG.slip.stake_confirmed?" checked":""}>I really want a stake of 100<button type="button" class="info" data-tip="stake_confirmed" aria-label="What is this?"></button></label></div></div>`
+  +`<div class="card"><div class="section-title"><h3>Automated mode</h3><span>defaults for the Automated tab</span></div><div class="field-grid cfg" data-auto>${box("idle_no_stake_min","Wait if nothing was bet (min)",CFG.auto.idle_no_stake_min,5,"",1)+box("idle_after_stake_min","Wait after a bet (min)",CFG.auto.idle_after_stake_min,5,"",1)+box("max_open_pct","Most of the money in open bets (%)",CFG.auto.max_open_pct,1,100,1)}<div class="field"><label>Start time<button type="button" class="info" data-tip="window_from" aria-label="What is this?"></button></label><input type="time" data-key="window_from" value="${esc(CFG.auto.window_from)}"></div><div class="field"><label>End time<button type="button" class="info" data-tip="window_to" aria-label="What is this?"></button></label><input type="time" data-key="window_to" value="${esc(CFG.auto.window_to)}"></div></div><div class="checks" style="margin-top:14px"><label class="sport-option"><input type="checkbox" data-flag="window_on"${CFG.auto.window_on?" checked":""}>Only run during these hours<button type="button" class="info" data-tip="window_on" aria-label="What is this?"></button></label><label class="sport-option"><input type="checkbox" data-flag="risk_limits"${CFG.auto.risk_limits!==false?" checked":""}>Risk limits: cap how many bets the bot may stake<button type="button" class="info" data-tip="risk_limits" aria-label="What is this?"></button></label><div class="hint">Untick to let the bot keep staking new slips while others are still open: each stake is at most the open-money % of your free money.</div></div></div>`
+  +`<details class="adv"><summary>Pick rules per sport (advanced)</summary><div class="cfg-stack">`+Object.entries(CFG.sports).map(([k,sp])=>`<div class="card" data-card="${esc(k)}"><div class="section-title"><h3>${esc(nm(k))}</h3><label class="sport-option"><input type="checkbox" data-flag="enabled"${sp.enabled?" checked":""}>Use this sport<button type="button" class="info" data-tip="enabled" aria-label="What is this?"></button></label></div>`
+   +(sp.note?`<div class="hint">${esc(sp.note)}</div>`:"")+`<div class="hint" style="margin:0 0 10px">Normal pick criteria (lead counted in ${esc(UNIT[k]||"sets")}). Add a second criteria and a match is picked when it passes any one.</div>`+critBlock(k,"rules",sp.rules,3)
+   +(sp.safe?`<details class="cfg-safe"><summary>Safe bet defaults</summary>${critBlock(k,"safe",sp.safe,1.3)}</details>`:"")+`</div>`).join("")+`</div></details>`;
+ setDirty(false);cfgMsg("");worstCase();
+}
+const cfgMsg=(t,k="")=>($("cfgMsg").className="hint cfg-msg "+k,$("cfgMsg").innerHTML=String(t).startsWith("<")?t:esc(t)),
+ worstCase=()=>{const el=$("worst");if(!el)return;const v=k=>+document.querySelector(`[data-slip] [data-key=${k}]`).value,w=v("stake")*(1+v("max_rebets"))*v("max_slips_per_day");el.textContent=`Worst-case daily total ${money(w)} must fit under "Most to bet per day".`;document.querySelector("[data-flag=stake_confirmed]").closest("label").classList.toggle("hidden",v("stake")!==100)};
+async function loadSettings(){let r;try{r=await call("/api/config")}catch{cfgMsg("Could not read your settings: the dashboard did not answer.");return false}
+ if(r.error){cfgMsg(replyText(r));return false}CFG=r;SAVED=JSON.parse(JSON.stringify(r));renderSettings();return true}
+function collectConfig(){
+ const c=JSON.parse(JSON.stringify(CFG)),val=(i,what)=>{if(i.value.trim()==="")throw new Error(`${what} can't be blank.`);return +i.value};
+ document.querySelectorAll("[data-slip] [data-key]").forEach(i=>c.slip[i.dataset.key]=val(i,i.closest(".field").querySelector("label").textContent));
+ c.slip.dry_run=document.querySelector("[data-flag=dry_run]").checked;
+ document.querySelectorAll("[data-auto] [data-key]").forEach(i=>c.auto[i.dataset.key]=i.type==="time"?i.value:val(i,i.closest(".field").querySelector("label").textContent));c.auto.window_on=document.querySelector("[data-flag=window_on]").checked;c.auto.risk_limits=document.querySelector("[data-flag=risk_limits]").checked;
+ if(c.slip.stake===100&&document.querySelector("[data-flag=stake_confirmed]").checked)c.slip.stake_confirmed=true;else delete c.slip.stake_confirmed;
+ Object.keys(c.sports).forEach(k=>{const card=document.querySelector(`[data-card="${k}"]`),sp=c.sports[k];sp.enabled=card.querySelector("[data-flag=enabled]").checked;
+  for(const blk of["rules","safe"]){const lst=card.querySelector(`.crit-list[data-blk="${blk}"]`);if(!lst)continue;
+   const olds=[].concat(sp[blk]||[]),out=[],n=lst.querySelectorAll(".field-grid").length;
+   lst.querySelectorAll(".field-grid").forEach((g,i)=>{const r={},old=(olds[i]||{}).live||(i===0&&blk==="rules"?sp.live:null),lv=g.querySelector("[data-live]"),picked=[...lv.querySelectorAll("input:checked")].map(i=>i.value);
+    const who=`${nm(k)} ${blk==="safe"?"safe":"normal"}${n>1?" criteria "+(i+1):""}`;
+    r.odds=[val(g.querySelector("[data-key=odds0]"),who+" lowest odds"),val(g.querySelector("[data-key=odds1]"),who+" highest odds")];
+    g.querySelectorAll("[data-key]").forEach(i=>{const key=i.dataset.key;if(!key.startsWith("odds")&&i.value.trim()!=="")r[key]=key==="max_remaining"?Math.round(+i.value*60):+i.value});
+    if(!picked.length)throw new Error(`${who}: pick at least one live period.`);
+    const live=old&&picked.join()===lv.dataset.orig?old:picked; // untouched selection keeps the file's own wording
+    if(blk==="safe"||i>0)r.live=live;else sp.live=live; // the first normal criteria sets the sport's own live periods
+    out.push(r)});
+   sp[blk]=out.length===1?out[0]:out}});
+ return c}
+const BOXES="#tab-settings";
+document.querySelector(BOXES).addEventListener("input",e=>{if(e.target.closest("#cfgForm")){setDirty(true);worstCase()}});
+document.querySelector(BOXES).addEventListener("change",e=>{const i=e.target;if(i.type==="number"&&i.value!==""&&i.max!=="")i.value=Math.min(+i.max,Math.max(+i.min,+i.value));if(i.closest("#cfgForm"))setDirty(true)});
+const importantChanges=(a,b)=>{const A=a.slip,B=b.slip,w=[];
+ if(A.dry_run&&!B.dry_run)w.push("Dry run is OFF: the bot will place REAL bets with real money.");
+ [["stake","Bet amount"],["max_rebets","Repeat bets"],["max_slips_per_day","Slips per day"],["daily_loss_limit","Most to bet per day"]].forEach(([k,l])=>{if(B[k]>A[k])w.push(`${l} goes up: ${A[k]} → ${B[k]}`)});
+ Object.keys(b.sports).forEach(k=>{if(!a.sports[k].enabled&&b.sports[k].enabled)w.push(`${nm(k)} is switched on`)});return w};
+// Share settings: download the saved file; upload puts a file's values into the form (unsaved) so the usual Save checks and warnings still apply.
+const mergeCfg=(base,imp)=>{const c=JSON.parse(JSON.stringify(base)),miss=[],take=(to,from)=>Object.keys(to).forEach(k=>{if(from&&typeof from==="object"&&k in from)to[k]=from[k]});
+ take(c.slip,imp.slip);if(imp.slip&&typeof imp.slip==="object"&&"stake_confirmed" in imp.slip)c.slip.stake_confirmed=imp.slip.stake_confirmed;take(c.auto,imp.auto);
+ Object.keys(c.sports).forEach(k=>{const s=(imp.sports||{})[k];if(!s||typeof s!=="object")return miss.push(k);["enabled","live","rules","safe"].forEach(x=>{if(x in s)c.sports[k][x]=s[x]})});
+ return{c,miss}};
+$("cfgDownload").onclick=async()=>{let r;try{r=await call("/api/config")}catch{return cfgMsg("Could not read your settings: the dashboard did not answer.")}
+ if(r.error)return cfgMsg(replyText(r));
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));a.download="config.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ cfgMsg("Downloaded your saved settings as config.json (unsaved edits in the form are not included).","ok")};
+$("cfgUpload").onclick=()=>S.running?lockNotice():$("cfgFile").click();
+$("cfgFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(S.running)return lockNotice();
+ try{const imp=JSON.parse(await f.text());
+  if(!imp||typeof imp!=="object"||typeof imp.slip!=="object"||typeof imp.sports!=="object")throw new Error("it has no slip and sports sections");
+  if(!CFG&&!await loadSettings())return;
+  const{c,miss}=mergeCfg(CFG,imp),warn=importantChanges(SAVED,c);
+  CFG=c;renderSettings();setDirty(true);
+  cfgMsg(`Loaded ${f.name} into the form. Review it, then press Save settings (or Discard to keep your current ones).`+(miss.length?` Not in the file, left as they were: ${miss.map(nm).join(", ")}.`:"")+(warn.length?` Check: ${warn.join(" ")}`:""),"warn");
+  $("cfgMsg").scrollIntoView({block:"center"})
+ }catch(ex){await loadSettings();cfgMsg(`Could not use that file: ${ex.message}`,"warn")}};
+$("cfgDefaults").onclick=async()=>{if(S.running)return lockNotice();if(!await ask("Load the default settings into the form? Nothing changes until you press Save settings."))return;
+ const r=await call("/api/defaults");if(r.error)return cfgMsg(replyText(r));CFG=r;renderSettings();setDirty(true);cfgMsg("Defaults loaded. Review them, then press Save settings (or Discard to keep your current ones).","warn")};
+$("cfgReset").onclick=()=>S.running?lockNotice():cfgDirty&&loadSettings();
+$("cfgSave").onclick=async()=>{
+ const btn=$("cfgSave");if(btn.disabled)return;
+ if(S.running)return lockNotice();
+ if(autoOn())return cfgMsg("Automated mode is on: turn it off, then save (it reads these settings before every run).");
+ let c;try{c=collectConfig()}catch(e){return cfgMsg(e.message)}
+ const w=importantChanges(SAVED,c);if(w.length&&!await ask("IMPORTANT CHANGES\n\n"+w.map(x=>"• "+x).join("\n")+"\n\nSave anyway?"))return;
+ btn.disabled=true;cfgMsg('<span class="spinner"></span>Saving…',"warn");
+ try{
+  let r;try{r=await call("/api/config",c)}catch{toast("Settings NOT saved","err");return cfgMsg("Nothing was saved: the dashboard did not answer (is it still running?). Your edits are still in the form: press Save again when it is back.")}
+  if(r.error){toast("Settings NOT saved","err");return cfgMsg(replyText(r))} // the form keeps your edits
+  const loaded=await loadSettings();await refresh();rebuildSetup();
+  const at=esc(r.saved_at||""),list=(r.changes||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  cfgMsg(`<strong>Saved at ${at}</strong> to ${esc(r.file||"profile/config.json")} and read back from disk to check it. The previous file is kept as config.json.bak.`
+   +(list?`<ul class="cfg-changes">${list}</ul>`:"<div>No setting differed from the saved file.</div>")
+   +(loaded?"":"<div>The form could not be reloaded from the file: reload the page to see it.</div>"),loaded?"ok":"warn");
+  toast("Settings saved","ok");
+ }finally{btn.disabled=false}};
+$("themeSel").value=lsGet("redline-theme")||"dark";
+$("themeSel").onchange=e=>{lsSet("redline-theme",e.target.value);applyTheme()};
+$("themeBtn").onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";lsSet("redline-theme",t);$("themeSel").value=t;applyTheme()};
+matchMedia("(prefers-color-scheme: light)").addEventListener("change",applyTheme);
+let pollTimer;const startPoll=()=>{clearInterval(pollTimer);pollTimer=setInterval(refresh,(+lsGet("redline-refresh")||2)*1000)};
+$("refreshSel").value=lsGet("redline-refresh")||"2";
+$("refreshSel").onchange=e=>{lsSet("redline-refresh",e.target.value);startPoll()};
+
+
+let errorItems=[];
+const errorTime=v=>String(v||"").replace("T"," ");
+function errorRange(x){
+ const first=errorTime(x.first),last=errorTime(x.last);
+ if(!(x.n>1))return last;
+ const a=first.slice(0,10),b=last.slice(0,10),shortLast=b===a?last.slice(11):last;
+ return `${first} → ${shortLast}`;
+}
+async function copyText(value){
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(value);else{const t=document.createElement("textarea");t.value=value;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}toast("Copied","ok")}
+ catch(e){toast("Could not copy","err")}
+}
+function renderErrors(d){
+ errorItems=Array.isArray(d.items)?d.items:[];
+ $("errorsStats").innerHTML=stat("Logged",d.total??errorItems.length,"newest first")+stat("Need you",d.need??0,"look at these first")+stat("Handled by the bot",d.handled??0,"it tried again by itself");
+ $("errorsContent").innerHTML=errorItems.length?errorItems.map((x,i)=>`<article class="card error-card ${x.handled?"handled":""}">
+ <div class="error-top"><div class="error-badges"><span class="tag ${x.handled?"amber-tag":"red-tag"}">${x.handled?"HANDLED":"NEEDS YOU"}</span><span class="tag">${esc(String(x.source||"").toUpperCase())}</span>${x.n>1?`<span class="tag">×${esc(x.n)}</span>`:""}</div><time class="error-time">${esc(errorRange(x))}</time></div>
+ <h3>${esc(x.title||"Unknown error")}</h3><div class="error-copy"><p><b>What happened:</b> ${esc(x.what||"")}</p><p><b>What to do:</b> ${esc(x.todo||"")}</p></div>
+ <details class="error-tech"><summary>Technical details (for debugging)</summary><pre class="error-raw">${esc(x.raw||"")}</pre><button class="btn btn-quiet" data-copy-error="${i}">Copy</button></details></article>`).join(""):`<div class="empty">No errors logged.</div>`;
+ $("errorsContent").querySelectorAll("[data-copy-error]").forEach(b=>b.onclick=()=>{const x=errorItems[+b.dataset.copyError];copyText([errorRange(x),x.title,x.what,x.todo,x.raw].join("\n"))});
+}
+// Badge = errors that need you, plus any new since you last opened the Errors tab. A new one also pops the bubble (reused), which opens the tab when clicked.
+const SEEN="redline-errors-seen",goErrors=()=>setTab("errors");let errSeen=lsGet(SEEN)||"",errTop=null; // errTop: newest error already announced in this page
+const errNew=x=>String(x.last||"")>errSeen;
+function errBadge(){const n=errorItems.filter(x=>!x.handled||errNew(x)).length,b=$("errBadge");b.textContent=n>99?"99+":n;b.classList.toggle("hidden",!n);b.parentNode.title=n?`Errors: ${n} need attention`:""}
+function announceErrors(){
+ const newest=errorItems.reduce((m,x)=>String(x.last||"")>m?String(x.last):m,"");
+ if(tab==="errors"){if(newest>errSeen){errSeen=newest;lsSet(SEEN,newest)}errTop=newest;return}
+ const fresh=errorItems.filter(x=>errTop===null?!x.handled||errNew(x):String(x.last||"")>errTop);
+ errTop=newest>(errTop||"")?newest:errTop;
+ if(fresh.length)toast(fresh[0].title+(fresh.length>1?` (+${fresh.length-1} more)`:"")+" · tap to see why",fresh.some(x=>!x.handled)?"err":"warn",goErrors,7000)}
+async function loadErrors(){
+ try{const d=await call("/api/errors");if(d.error)throw new Error(d.error);errorItems=Array.isArray(d.items)?d.items:[];announceErrors();errBadge();if(tab==="errors")renderErrors(d)}
+ catch(e){if(tab==="errors")$("errorsContent").innerHTML=`<div class="empty">${esc(e.message||"Could not load errors.")}</div>`}
+}
+$("errorsCopyAll").onclick=()=>copyText(errorItems.map(x=>[errorRange(x),x.title,x.what,x.todo,x.raw].join("\n")).join("\n\n"));
+$("errorsClear").onclick=async()=>{if(!await ask("Clear the entire error log?"))return;const r=await call("/api/errors/clear",{});if(r.error){toast("Could not clear log","err");return}await loadErrors()};
+
+// Stats tab: stats.py works everything out from bets.csv and results.csv; this only draws it.
+let statsKey="";
+const sgn=n=>n==null?"—":`${n<0?"-":n>0?"+":""}₦${Math.abs(n).toFixed(2)}`,pcls=n=>n>0?"green":n<0?"red":"",odd=n=>n==null?"—":Number(n).toFixed(2),
+ pct=n=>n==null?"—":n+"%",tsShort=t=>String(t||"").replace("T"," ").slice(0,16),dayLabel=d=>d?`${d.weekday.slice(0,3)} ${d.day}`:"—",
+ legText=s=>s.legs.map((m,i)=>(s.sports[i]?`[${nm(s.sports[i])}] `:"")+m+(s.leg_odds[i]!=null?` @ ${odd(s.leg_odds[i])}`:"")).join("  +  "),
+ sportsText=o=>Object.entries(o||{}).map(([k,n])=>`${nm(k)} ×${n}`).join(", ")||"—";
+const hrow=(label,main,sub,cls="")=>`<div class="metric"><span>${esc(label)}</span><strong class="${cls}">${esc(main)}${sub?`<div class="match-sub">${esc(sub)}</div>`:""}</strong></div>`;
+const none="Not yet";
+function bars(vals,labels,tips,signed,cls=""){
+ const m=Math.max(1e-9,...vals.map(Math.abs));
+ return `<div class="bars ${cls}">${vals.map((v,i)=>{const h=Math.round(Math.abs(v)/m*100);
+  return `<div class="bcol" title="${esc(tips[i])}"><div class="bplot${signed?" signed":""}">${signed?`<div class="up">${v>0?`<i style="height:${h}%"></i>`:""}</div><div class="dn">${v<0?`<i style="height:${h}%"></i>`:""}</div>`:`<div class="up"><i style="height:${h}%"></i></div>`}</div><small>${esc(labels[i])}</small></div>`}).join("")}</div>`}
+const wlpCells=a=>`<td>${a.won} / ${a.lost} / ${a.pending}</td><td>${pct(a.win_rate)}</td><td class="${pcls(a.profit)}"><strong>${a.settled?sgn(a.profit):"—"}</strong></td><td class="${pcls(a.roi)}">${pct(a.roi)}</td>`;
+function renderStats(d){
+ const B=$("statsBody");
+ if(!d.has_data){B.innerHTML=`<div class="empty">No bets logged yet. Once the bot places a slip, its odds, sports and results show up here.</div>`;return}
+ const o=d.overall,h=d.highlights,L=d.legs,st=h.streaks,notes=[];
+ if(o.pending)notes.push(`${o.pending} slip${o.pending===1?" has":"s have"} no result yet. Profit, win rate and ROI count settled slips only; press Sync results (the Automated money plan also does this by itself) to settle them.`);
+ if(o.unknown)notes.push(`${o.unknown} slip${o.unknown===1?" was":"s were"} not found on SportyBet (too old for Bet History), so ${o.unknown===1?"it is":"they are"} left out of results and profit.`);
+ if(L.unknown)notes.push(`${L.unknown} of ${o.total_legs} legs were placed before sports and leg odds were recorded, so they are left out of the sport tables. Every new slip records them.`);
+ const cards=stat("Slips placed",o.slips,`${o.first} first · ${o.rebets} rebets · ${o.days} day${o.days===1?"":"s"}`)
+  +stat("Profit (settled)",o.settled?sgn(o.profit):"—",o.settled?`${o.settled} settled · ROI ${pct(o.roi)}`:"nothing settled yet")
+  +stat("Win rate",pct(o.win_rate),`${o.won} won · ${o.lost} lost · ${o.pending} pending`)
+  +stat("Total staked",money(o.staked),`avg ${money(o.avg_stake)} · max ${money(o.max_stake)}`)
+  +stat("Highest slip odds",odd(o.best_odds),tsShort(h.highest_slip.ts))
+  +stat("Average slip odds",odd(o.avg_odds),`median ${odd(o.median_odds)} · lowest ${odd(o.lowest_odds)}`)
+  +stat("Best day",h.best_day?sgn(h.best_day.profit):"—",h.best_day?dayLabel(h.best_day):"no settled slips yet")
+  +stat("Legs per slip",o.avg_legs,`${o.total_legs} legs · most ${o.most_legs}`);
+ const hl=hrow("Best day (most profit)",h.best_day?`${dayLabel(h.best_day)} · ${sgn(h.best_day.profit)}`:none,h.best_day?`${h.best_day.slips} slips · ${wlpText(h.best_day)} · best odds ${odd(h.best_day.best_odds)}`:"",h.best_day?pcls(h.best_day.profit):"")
+  +hrow("Worst day",h.worst_day?`${dayLabel(h.worst_day)} · ${sgn(h.worst_day.profit)}`:none,h.worst_day?`${h.worst_day.slips} slips · ${wlpText(h.worst_day)}`:"",h.worst_day?pcls(h.worst_day.profit):"")
+  +hrow("Busiest day",`${dayLabel(h.busiest_day)} · ${h.busiest_day.slips} slips`,`${money(h.busiest_day.staked)} staked · ${sportsText(h.busiest_day.sports)}`)
+  +hrow("Day with the highest odds",`${dayLabel(h.highest_odds_day)} · ${odd(h.highest_odds_day.best_odds)}`,"its best single slip")
+  +hrow("Highest combined odds in a day",`${dayLabel(h.highest_combined_day)} · ${odd(h.highest_combined_day.combined)}`,`every slip of that day multiplied · ${h.highest_combined_day.slips} slips`)
+  +hrow("Highest slip odds",odd(h.highest_slip.total),`${tsShort(h.highest_slip.ts)} · stake ${money(h.highest_slip.stake)} · ${legText(h.highest_slip)}`)
+  +hrow("Lowest slip odds",odd(h.lowest_slip.total),`${tsShort(h.lowest_slip.ts)} · ${legText(h.lowest_slip)}`)
+  +hrow("Highest odds that won",h.highest_won?odd(h.highest_won.total):none,h.highest_won?`${tsShort(h.highest_won.ts)} · ${sgn(h.highest_won.profit)} · ${legText(h.highest_won)}`:"")
+  +hrow("Biggest win",h.biggest_win?sgn(h.biggest_win.profit):none,h.biggest_win?`${tsShort(h.biggest_win.ts)} · odds ${odd(h.biggest_win.total)} · ${legText(h.biggest_win)}`:"","green")
+  +hrow("Biggest loss",h.biggest_loss?sgn(h.biggest_loss.profit):none,h.biggest_loss?`${tsShort(h.biggest_loss.ts)} · odds ${odd(h.biggest_loss.total)} · ${legText(h.biggest_loss)}`:"","red")
+  +hrow("Most legs on one slip",`${h.most_legs.legs.length} legs`,`${tsShort(h.most_legs.ts)} · odds ${odd(h.most_legs.total)}`)
+  +hrow("Highest single-leg odds",L.highest?odd(L.highest.odds):none,L.highest?`${nm(L.highest.sport)} · ${L.highest.match} · ${tsShort(L.highest.ts)}`:"older legs have no price recorded")
+  +hrow("Winning streak (best)",`${st.best_win} slip${st.best_win===1?"":"s"}`,"settled slips in a row")
+  +hrow("Losing streak (worst)",`${st.best_loss} slip${st.best_loss===1?"":"s"}`,"")
+  +hrow("Right now",st.now?`${st.now} ${st.now_is} in a row`:none,"");
+ const ds=d.days,last=ds.slice(-30);
+ const dailyTable=ds.slice().reverse().map(x=>`<tr><td>${esc(dayLabel(x))}</td><td>${x.slips}</td><td>${x.legs}</td><td>${money(x.staked)}</td>${wlpCells(x)}<td>${odd(x.best_odds)}</td><td>${odd(x.avg_odds)}</td><td>${odd(x.combined)}</td><td>${esc(sportsText(x.sports))}</td></tr>`).join("");
+ const sp=d.sports.length?d.sports.map(s=>`<tr><td><strong>${esc(nm(s.sport))}</strong></td><td>${s.legs}</td><td><div class="bar"><i style="width:${s.share}%"></i></div><small class="muted">${s.share}%</small></td><td>${odd(s.avg_odds)}</td><td title="${esc(s.max_match+" · "+tsShort(s.max_ts))}">${odd(s.max_odds)}</td><td>${odd(s.min_odds)}</td><td>${s.slips}</td><td>${s.won} / ${s.lost} / ${s.pending}</td><td>${pct(s.win_rate)}</td><td class="${pcls(s.pure.profit)}">${s.pure.slips?`${sgn(s.pure.profit)} <small class="muted">(${s.pure.slips} slip${s.pure.slips===1?"":"s"})</small>`:"—"}</td></tr>`).join("")
+  +(d.mixed.slips?`<tr><td><strong>Mixed slips</strong></td><td colspan="5" class="muted">slips with legs from two or more sports</td><td>${d.mixed.slips}</td><td>${d.mixed.won} / ${d.mixed.lost} / ${d.mixed.pending}</td><td>${pct(d.mixed.win_rate)}</td><td class="${pcls(d.mixed.profit)}">${d.mixed.settled?sgn(d.mixed.profit):"—"}</td></tr>`:""):`<tr><td colspan="10" class="muted">No sport recorded yet: it starts with the next slip the bot places.</td></tr>`;
+ const bandRows=d.bands.map(b=>`<tr><td><strong>${esc(b.label)}</strong></td><td>${b.slips}</td><td>${money(b.staked)}</td>${wlpCells(b)}</tr>`).join("");
+ const kindRows=d.kinds.map(k=>`<tr><td><strong>${k.kind==="first"?"First bets":"Rebets"}</strong></td><td>${k.slips}</td><td>${money(k.staked)}</td>${wlpCells(k)}<td>${odd(k.avg_odds)}</td><td>${odd(k.best_odds)}</td></tr>`).join("");
+ const weekRows=d.week.map(w=>`<tr><td>${esc(w.name)}</td><td>${w.slips}</td><td>${money(w.staked)}</td><td>${w.won} / ${w.lost}</td><td class="${pcls(w.profit)}">${w.slips?sgn(w.profit):"—"}</td><td>${odd(w.best_odds)}</td></tr>`).join("");
+ const top=d.top.map((s,i)=>`<div class="leg"><div><div class="leg-name">${i+1}. ${esc(legText(s))}</div><div class="leg-pick">${esc(tsShort(s.ts))} · ${esc(s.kind)} · stake ${money(s.stake)}</div></div><div>${s.result?`<span class="tag ${s.result==="won"?"green-tag":"red-tag"}">${esc(s.result)}</span>`:`<span class="tag">pending</span>`}</div><div class="leg-odds">${odd(s.total)}</div></div>`).join("");
+ const tbl=(head,rows)=>`<div class="table-wrap"><table><thead><tr>${head.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+ const WLP=["Won / lost / pending","Win rate","Profit","ROI"];
+ B.innerHTML=(notes.length?`<div class="safe-box" style="margin-bottom:14px">${notes.map(esc).join("<br>")}</div>`:"")
+  +`<div class="stats">${cards}</div>`
+  +`<div class="grid two-col"><div class="card"><div class="section-title"><h3>Things to know</h3><span>across all ${o.slips} slips</span></div>${hl}</div>`
+  +`<div class="card"><div class="section-title"><h3>Highest-odds slips</h3><span>top 5</span></div>${top}<div class="section-title" style="margin-top:18px"><h3>First bets vs rebets</h3></div>${tbl(["Kind","Slips","Staked",...WLP,"Avg odds","Best odds"],kindRows)}</div></div>`
+  +`<div class="card"><div class="section-title"><h3>Each day</h3><span>last ${last.length} day${last.length===1?"":"s"}</span></div>`
+  +`<div class="grid two-col"><div><div class="hint" style="margin:0 0 6px">Profit per day (settled slips)</div>${bars(last.map(x=>x.settled?x.profit:0),last.map(x=>x.day.slice(8)),last.map(x=>`${dayLabel(x)}: ${x.settled?sgn(x.profit):"nothing settled"}`),true)}</div>`
+  +`<div><div class="hint" style="margin:0 0 6px">Highest slip odds per day</div>${bars(last.map(x=>x.best_odds-1),last.map(x=>x.day.slice(8)),last.map(x=>`${dayLabel(x)}: ${odd(x.best_odds)}`),false,"odds")}</div></div>`
+  +`<div style="height:14px"></div>${tbl(["Day","Slips","Legs","Staked",...WLP,"Best odds","Avg odds","Combined","Sports"],dailyTable)}<div class="footnote" style="text-align:left">A slip counts on the day it was placed. Combined = that day's slip odds multiplied together.</div></div>`
+  +`<div class="card"><div class="section-title"><h3>By sport</h3><span>${L.known} legs with a recorded sport</span></div>${tbl(["Sport","Legs","Share","Avg leg odds","Highest leg odds","Lowest leg odds","Slips with it","Won / lost / pending","Slip win rate","Profit (slips of this sport only)"],sp)}<div class="footnote" style="text-align:left">A slip wins or loses as a whole, so a sport's win rate is that of the slips it was on. Profit counts only slips made of that sport alone.</div></div>`
+  +`<div class="grid two-col"><div class="card"><div class="section-title"><h3>By slip odds</h3><span>how the odds band performs</span></div>${tbl(["Odds","Slips","Staked",...WLP],bandRows)}`
+  +`<div class="hint" style="margin:14px 0 6px">Legs by price${L.known?"":" (none recorded yet)"}</div>${bars(d.leg_bands.map(b=>b.legs),d.leg_bands.map(b=>b.label),d.leg_bands.map(b=>`${b.label}: ${b.legs} legs`),false)}</div>`
+  +`<div class="card"><div class="section-title"><h3>When you bet</h3><span>time placed, your clock</span></div><div class="hint" style="margin:0 0 6px">Slips by hour of the day</div>${bars(d.hours,d.hours.map((_,i)=>i%3===0?String(i):""),d.hours.map((n,i)=>`${String(i).padStart(2,"0")}:00 · ${n} slip${n===1?"":"s"}`),false)}<div style="height:14px"></div>${tbl(["Weekday","Slips","Staked","Won / lost","Profit","Best odds"],weekRows)}</div></div>`;
+}
+const wlpText=a=>`${a.won} won / ${a.lost} lost${a.pending?` / ${a.pending} pending`:""}`;
+$("statsSync").onclick=async()=>{const b=$("statsSync");b.disabled=true;b.textContent="Reading My Bets…";const r=await call("/api/sync",{});b.disabled=false;b.textContent="Sync results";if(r.error)await tell(r.error);statsKey="";loadStats()};
+$("cacheClear").onclick=async()=>{if(!await ask("Forget every remembered game? The bot may then pick matches it already staked on."))return;const r=await call("/api/cache_clear",{});if(r.error)await tell(r.error);refresh()};
+async function loadStats(){
+ try{const d=await call("/api/stats");if(d.error)throw new Error(d.error);const k=JSON.stringify(d);if(k!==statsKey){statsKey=k;renderStats(d)}}
+ catch(e){statsKey="";$("statsBody").innerHTML=`<div class="empty red">${esc(e.message||"Could not load stats.")}</div>`}
+}
+
+async function refresh(){
+ try{const r=await call("/api/state");if(r.error)throw new Error(r.error);S=r;recvAt=Date.now();if(!inited){initSetup();restoreForms();inited=true}$("conn").textContent="Connected";render();loadErrors();if(tab==="stats")loadStats()}
+ catch(e){$("conn").textContent=e instanceof TypeError?"Server offline":e.message}
+}
+// Remember the Run and Automated form choices in this browser, so a page refresh keeps them. "Restore defaults" forgets them.
+const FK="redline-forms",SCOPE="#tab-run,#tab-auto",fkey=el=>el.id||`${(el.closest("#sportsOptions,#autoSports,#safeEditor,#autoSafeEditor")||{}).id}|${(el.closest(".safe-sport")||{dataset:{}}).dataset.sport||el.value}|${(c=>c&&c.previousElementSibling?"#"+([...c.parentElement.children].indexOf(c)+1)+"|":"")(el.closest(".crit"))}${el.dataset.key||""}`,
+ fields=()=>[...document.querySelectorAll(SCOPE.split(",").map(x=>x+" input,"+x+" select").join(","))].filter(e=>e.id!=="ctl"&&e.type!=="button");
+const saveForms=()=>{const o={};fields().forEach(e=>o[fkey(e)]=e.type==="checkbox"?e.checked:e.value);lsSet(FK,JSON.stringify(o))};
+function restoreForms(){let o;try{o=JSON.parse(lsGet(FK)||"null")}catch{}if(!o)return;
+ const f=fields();f.filter(e=>e.id==="mMode").concat(f.filter(e=>e.id!=="mMode")).forEach(e=>{const k=fkey(e);if(k in o){if(e.type==="checkbox")e.checked=o[k];else e.value=o[k]}});
+ syncSafe("m");syncSafe("a");goalHint();preview()}
+document.querySelectorAll(SCOPE).forEach(t=>{t.addEventListener("input",saveForms);t.addEventListener("change",saveForms)});
+document.querySelectorAll(".js-formreset").forEach(b=>b.onclick=async()=>{if(await ask("Restore the default criteria on the Run and Automated pages?")){try{localStorage.removeItem(FK)}catch{}location.reload()}});
+$("logCopy").onclick=()=>{const t=(S&&S.log||[]).join("\n");if(t)copyText(t);else toast("Nothing to copy yet","err")};
+refresh();startPoll();
+</script>
+</body>
+</html>

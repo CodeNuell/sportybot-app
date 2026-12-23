@@ -1,0 +1,79 @@
+{
+  "slip": {
+    "min_total_odds": 1.03,
+    "build_seconds": 120,
+    "accumulate_seconds": 20,
+    "max_legs": 8,
+    "dry_run": true,
+    "stake": 10,
+    "bet_gap_seconds": 0,
+    "busy_wait_seconds": 5,
+    "busy_retries": 2,
+    "max_rebets": 0,
+    "cap_low": 1.02,
+    "cap_high": 2.50,
+    "daily_loss_limit": 2000,
+    "max_slips_per_day": 5,
+    "max_appearances": 2,
+    "cache_seconds": 30
+  },
+  "auto": {
+    "idle_no_stake_min": 15,
+    "idle_after_stake_min": 30,
+    "window_on": false,
+    "window_from": "12:00",
+    "window_to": "23:00"
+  },
+  "sports": {
+    "football": {
+      "enabled": true, "sport_id": "sr:sport:1", "page": "football",
+      "outcomes": {"home": 0, "away": 2}, "live": ["h1", "h2", "ht"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 2, "min_minute": 0},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 2, "min_minute": 80, "max_trailing_score": 1, "live": ["h2"]},
+      "periods": ["h1", "ht", "h2"]
+    },
+    "handball": {
+      "enabled": true, "sport_id": "sr:sport:6", "page": "handball",
+      "outcomes": {"home": 0, "away": 2}, "live": ["h2"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 6, "min_minute": 50},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 7, "min_minute": 55, "live": ["h2"]},
+      "periods": ["h1", "ht", "h2"]
+    },
+    "basketball": {
+      "enabled": true, "sport_id": "sr:sport:2", "page": "basketball",
+      "outcomes": {"home": 0, "away": 1}, "live": ["q4", "h2"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 15},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 12, "max_remaining": 180, "live": ["q4"]},
+      "periods": ["q1", "q2", "q3", "q4", "h1", "ht", "h2"]
+    },
+    "tennis": {
+      "enabled": true, "sport_id": "sr:sport:5", "page": "tennis",
+      "outcomes": {"home": 0, "away": 1}, "live": ["set"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 1},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 2, "live": ["set 3"]},
+      "periods": ["set 1", "set 2", "set 3", "set 4", "set 5"]
+    },
+    "tableTennis": {
+      "enabled": true, "sport_id": "sr:sport:20", "page": "tableTennis",
+      "outcomes": {"home": 0, "away": 1}, "live": ["set"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 2},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 3, "live": ["set 4"]},
+      "periods": ["set 1", "set 2", "set 3", "set 4", "set 5", "set 6", "set 7"]
+    },
+    "volleyball": {
+      "enabled": true, "sport_id": "sr:sport:23", "page": "volleyball",
+      "outcomes": {"home": 0, "away": 1}, "live": ["set"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 2},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 2, "live": ["set 3"]},
+      "periods": ["set 1", "set 2", "set 3", "set 4", "set 5"]
+    },
+    "iceHockey": {
+      "enabled": false, "sport_id": "sr:sport:4", "page": "iceHockey",
+      "outcomes": {"home": 0, "away": 1}, "live": ["period 3"],
+      "rules": {"odds": [1.01, 1.19], "min_lead": 3},
+      "safe": {"odds": [1.01, 1.1], "min_lead": 3, "live": ["period 3"]},
+      "periods": ["period 1", "period 2", "period 3"],
+      "note": "off until the page address and first market column are confirmed"
+    }
+  }
+}

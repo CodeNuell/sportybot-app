@@ -1,0 +1,22 @@
+# Saved Chromium profile: holds your SportyBet login session (cookies, tokens). Never commit.
+profile/
+
+# Browser captures can contain session cookies and tokens
+*.har
+
+# Bot output: your signals, results and bets
+signals.csv
+results.csv
+bets.csv
+
+# Emergency stop switch file
+STOP
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets, if you ever add any
+.env
