@@ -530,7 +530,7 @@ def main():
                 # the sport whose page is open goes first, so the bot only changes page when it has to
                 for n in sorted(names, key=lambda n: S[n]["page"] != placer.CURRENT):
                     for s in candidates([s for s in sigs.get(n, []) if s["match"] not in memory], cand_rules[n], chosen, failed, now, slip["max_legs"] - len(chosen), spent):
-                        if len(chosen) >= slip["max_legs"] or (reached is None and running >= slip["min_total_odds"]):
+                        if os.path.exists("STOP") or len(chosen) >= slip["max_legs"] or (reached is None and running >= slip["min_total_odds"]):
                             break
                         goto_sport(page, S[n])
                         room_odds = (slip["max_total_odds"] or float("inf")) / running  # biggest price that keeps the slip under its cap
@@ -590,7 +590,7 @@ def main():
         except MoneyStop as m:
             print(m)
             clear_slip(page)
-        if halted or not AUTO:  # unattended runs close themselves, except after a halt: the page stays open to be looked at
+        if halted or (not AUTO and not os.path.exists("STOP")):  # STOP closes at once; after a halt the page stays open to be looked at
             input("Check the betslip, then press Enter to close... ")
         ctx.close()
         pool.shutdown(wait=False)
