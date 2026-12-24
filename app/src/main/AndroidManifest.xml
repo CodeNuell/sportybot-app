@@ -15,7 +15,7 @@
     <permission
         android:name="${TERMUX_PACKAGE_NAME}.permission.RUN_COMMAND"
         android:description="@string/permission_run_command_description"
-        android:icon="@drawable/ic_sporty"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/permission_run_command_label"
         android:protectionLevel="dangerous" />
 
@@ -41,8 +41,8 @@
         android:name=".app.TermuxApplication"
         android:allowBackup="false"
         android:banner="@drawable/banner"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/application_name"
+        android:icon="@drawable/ic_sporty"
+        android:label="SportyBot"
         android:requestLegacyExternalStorage="true"
         android:roundIcon="@drawable/ic_sporty"
         android:supportsRtl="false"
