@@ -117,7 +117,7 @@ public class SetupActivity extends Activity {
         if (running) { say("Please wait, still working."); return; }
         // Unpacks Termux's base system on first run, then calls us back.
         TermuxInstaller.setupBootstrapIfNeeded(this, new Runnable() { public void run() {
-            try { unpackBot(); } catch (IOException e) { say("Could not unpack the bot: " + e.getMessage()); return; }
+            try { unpackBot(SetupActivity.this); } catch (IOException e) { say("Could not unpack the bot: " + e.getMessage()); return; }
             exec("if pgrep -f 'bot[.]py' >/dev/null; then echo 'A bot run is active. Press Stop in the dashboard first.'; exit 1; fi; "
                 + "[ -f .sportybot-installed ] && sh sportyBot/termux/sporty-stop.sh; "
                 + "sh sportyBot/termux/install.sh && touch .sportybot-installed");
@@ -127,12 +127,16 @@ public class SetupActivity extends Activity {
     private void tap(String what) {
         if (running) { say("Please wait, still working."); return; }
         if (!installed()) { say("Tap Set up first."); return; }
+        if (what.equals("start")) {   // after an app update this is all it takes to use the new bot files
+            try { unpackBot(this); } catch (IOException e) { say("Could not update the bot: " + e.getMessage()); return; }
+        }
         exec("sh sportyBot/termux/tap.sh " + what);
     }
 
-    private void unpackBot() throws IOException {
-        File dir = new File(home, "sportyBot");
-        try (ZipInputStream zip = new ZipInputStream(getAssets().open("bot.zip"))) {
+    /** Writes the app's copy of the bot over ~/sportyBot. It holds code only, never your login, settings or history. */
+    private static void unpackBot(Context context) throws IOException {
+        File dir = new File(TermuxConstants.TERMUX_HOME_DIR_PATH, "sportyBot");
+        try (ZipInputStream zip = new ZipInputStream(context.getAssets().open("bot.zip"))) {
             byte[] buf = new byte[8192];
             for (ZipEntry e; (e = zip.getNextEntry()) != null; ) {
                 File out = new File(dir, e.getName());
@@ -165,8 +169,10 @@ public class SetupActivity extends Activity {
     /** After a reboot, if the box is ticked. Starts the dashboard only; Automated mode stays off. */
     public static void startAfterBoot(Context context) {
         File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
-        if (new File(home, ".sportybot-autostart").exists() && new File(home, ".sportybot-installed").exists())
+        if (new File(home, ".sportybot-autostart").exists() && new File(home, ".sportybot-installed").exists()) {
+            try { unpackBot(context); } catch (IOException ignored) { }   // the copy already there still works
             shell(context, "cd \"$HOME\"; termux-wake-lock; sleep 60; sh sportyBot/termux/tap.sh start > boot.log 2>&1 </dev/null");
+        }
     }
 
     private void show() {
