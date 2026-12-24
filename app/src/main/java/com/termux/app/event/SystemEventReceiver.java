@@ -52,6 +52,7 @@ public class SystemEventReceiver extends BroadcastReceiver {
     }
 
     public synchronized void onActionBootCompleted(@NonNull Context context, @NonNull Intent intent) {
+        com.termux.app.SetupActivity.startAfterBoot(context);
         TermuxShellManager.onActionBootCompleted(context, intent);
     }
 

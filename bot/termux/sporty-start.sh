@@ -19,7 +19,7 @@ else
   echo "dashboard started"
 fi
 pkill -f notifier.py 2>/dev/null
-command -v termux-notification >/dev/null && nohup python "$APP/termux/notifier.py" > "$HOME/notifier.out" 2>&1 &
+nohup python "$APP/termux/notifier.py" > "$HOME/notifier.out" 2>&1 &
 echo "notifier started. Open http://127.0.0.1:8765"
 if [ -n "$IP" ]; then
   pkill -f TCP-LISTEN:8765 2>/dev/null

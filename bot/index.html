@@ -818,6 +818,7 @@ const mergeCfg=(base,imp)=>{const c=JSON.parse(JSON.stringify(base)),miss=[],tak
  return{c,miss}};
 $("cfgDownload").onclick=async()=>{let r;try{r=await call("/api/config")}catch{return cfgMsg("Could not read your settings: the dashboard did not answer.")}
  if(r.error)return cfgMsg(replyText(r));
+ if(window.SportyApp){SportyApp.saveConfig(JSON.stringify(r,null,2));return}
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));a.download="config.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
  cfgMsg("Downloaded your saved settings as config.json (unsaved edits in the form are not included).","ok")};
 $("cfgUpload").onclick=()=>S.running?lockNotice():$("cfgFile").click();

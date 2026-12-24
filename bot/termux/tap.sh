@@ -1,7 +1,7 @@
 #!/data/data/com.termux/files/usr/bin/sh
 # Behind the home screen buttons: tap.sh start | stop | restart
 D=$(dirname "$0")
-say() { echo "$1"; timeout 10 termux-notification --id 8 --title SportyBot --content "$1" >/dev/null 2>&1; }
+say() { echo "$1"; }
 case "$1" in
   stop|restart)
     if pgrep -f bot.py >/dev/null; then say "A bot run is active. Press Stop in the dashboard first."; exit 1; fi

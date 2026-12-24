@@ -1,6 +1,9 @@
 package com.termux.app;
 
 import android.app.Activity;
+import android.content.Context;
+import android.os.Build;
+import android.os.PowerManager;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -51,16 +54,31 @@ public class SetupActivity extends Activity {
 
         button(box, "Set up", new View.OnClickListener() { public void onClick(View v) { setUp(); } });
         button(box, "Open dashboard", new View.OnClickListener() { public void onClick(View v) {
-            open(new Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:8765")));
+            open(new Intent(SetupActivity.this, DashboardActivity.class));
         } });
         button(box, "Start", new View.OnClickListener() { public void onClick(View v) { tap("start"); } });
         button(box, "Stop", new View.OnClickListener() { public void onClick(View v) { tap("stop"); } });
         button(box, "Battery settings", new View.OnClickListener() { public void onClick(View v) {
-            open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            Uri me = Uri.parse("package:" + getPackageName());
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            boolean ask = Build.VERSION.SDK_INT >= 23 && !power.isIgnoringBatteryOptimizations(getPackageName());
+            open(new Intent(ask ? Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS : Settings.ACTION_APPLICATION_DETAILS_SETTINGS, me));
         } });
         button(box, "Terminal (for problems)", new View.OnClickListener() { public void onClick(View v) {
             open(new Intent(SetupActivity.this, TermuxActivity.class));
         } });
+        final File auto = new File(home, ".sportybot-autostart");
+        CheckBox boot = new CheckBox(this);
+        boot.setText("Start after the phone restarts");
+        boot.setChecked(auto.exists());
+        boot.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                try {
+                    if (on) { home.mkdirs(); auto.createNewFile(); } else auto.delete();
+                } catch (IOException e) { say("Could not save that: " + e.getMessage()); }
+            }
+        });
+        box.addView(boot);
         text(box, 14).setText("Check that Dry run is ON in the dashboard. With it off, bets use real money.");
 
         ScrollView scroll = new ScrollView(this);
@@ -131,13 +149,24 @@ public class SetupActivity extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         log.delete();
         String all = "cd \"$HOME\"; (" + script + ") > setup.log 2>&1 </dev/null; echo \"EXIT $?\" >> setup.log";
+        running = true;
+        shell(this, all);
+    }
+
+    private static void shell(Context context, String script) {
         Uri sh = new Uri.Builder().scheme(TERMUX_SERVICE.URI_SCHEME_SERVICE_EXECUTE)
             .path(TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH + "/sh").build();
-        Intent i = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE, sh, this, TermuxService.class);
-        i.putExtra(TERMUX_SERVICE.EXTRA_ARGUMENTS, new String[] { "-c", all });
+        Intent i = new Intent(TERMUX_SERVICE.ACTION_SERVICE_EXECUTE, sh, context, TermuxService.class);
+        i.putExtra(TERMUX_SERVICE.EXTRA_ARGUMENTS, new String[] { "-c", script });
         i.putExtra(TERMUX_SERVICE.EXTRA_BACKGROUND, true);
-        running = true;
-        ContextCompat.startForegroundService(this, i);
+        ContextCompat.startForegroundService(context, i);
+    }
+
+    /** After a reboot, if the box is ticked. Starts the dashboard only; Automated mode stays off. */
+    public static void startAfterBoot(Context context) {
+        File home = new File(TermuxConstants.TERMUX_HOME_DIR_PATH);
+        if (new File(home, ".sportybot-autostart").exists() && new File(home, ".sportybot-installed").exists())
+            shell(context, "cd \"$HOME\"; termux-wake-lock; sleep 60; sh sportyBot/termux/tap.sh start > boot.log 2>&1 </dev/null");
     }
 
     private void show() {
